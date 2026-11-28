@@ -548,10 +548,14 @@ const WX_CODES = {0:['☀️','pogodnie'],1:['🌤️','przeważnie pogodnie'],2
   71:['🌨️','słaby śnieg'],73:['🌨️','śnieg'],75:['❄️','intensywny śnieg'],77:['🌨️','krupa śnieżna'],
   80:['🌦️','przelotny deszcz'],81:['🌧️','przelotne opady'],82:['⛈️','silne przelotne opady'],85:['🌨️','przelotny śnieg'],86:['❄️','silny przelotny śnieg'],
   95:['⛈️','burza'],96:['⛈️','burza z gradem'],99:['⛈️','burza z gradem']};
-state.wx = null; state.wxAt = 0;
+// prognoza trzymana w pamięci telefonu i odświeżana co 30 min (oszczędza limit zapytań)
+{ const c = LS.get('kt_wx', null); state.wx = c ? c.h : null; state.wxAt = c ? c.at : 0; }
 async function loadWeather(){
   if(state.wx && Date.now() - state.wxAt < 30 * 60000) return;
-  try{ state.wx = (await fetchJSON(WX_URL, 15000)).hourly; state.wxAt = Date.now() }catch(e){}
+  try{
+    const d = await fetchJSON(WX_URL, 15000);
+    if(d && d.hourly){ state.wx = d.hourly; state.wxAt = Date.now(); LS.set('kt_wx', {h: state.wx, at: state.wxAt}) }
+  }catch(e){}
 }
 function wxAt(d){
   const h = state.wx; if(!h) return null;
