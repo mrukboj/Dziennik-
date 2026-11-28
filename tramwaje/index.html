@@ -116,9 +116,10 @@
   .fala{background:#14213d;color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;text-decoration:none;font-size:14px;white-space:nowrap}
   .wxBar{display:flex;gap:6px;margin-bottom:6px}
   .wxBar:empty{display:none}
-  .wx{flex:1;min-width:0;background:var(--card);border-radius:10px;padding:7px 9px;font-size:13px;line-height:1.3}
+  .wx{flex:1 1 0;min-width:0;background:var(--card);border-radius:10px;padding:7px 9px;font-size:13px;line-height:1.3}
   .wx small{display:block;color:var(--mut);font-size:11px}
   .wx b{font-size:17px}
+  @media (max-width:430px){ .wxBar .wx:nth-child(3){display:block} .wx{padding:6px 7px;font-size:12px} .wx b{font-size:15px} }
   .wx.bad{background:#fff4d6}
   .shiftLine{font-size:13px;color:var(--mut);padding:2px 2px 8px}
 </style>
@@ -182,7 +183,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 28.11</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 28.11 b</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -583,7 +584,9 @@ async function renderWeather(){
   let html = '';
   if(cur){ html = wxCard('Powrót', backT(cur)) + (nxt ? wxCard('Do pracy', goT(nxt)) : '') }
   else if(nxt){ html = wxCard('Do pracy', goT(nxt)) + wxCard('Powrót', backT(nxt)) }
-  if(!html) html = wxCard('Teraz', now);
+  // dzień wolny (dziś nie zaczyna się żadna zmiana i nie jesteś w pracy): dodatkowo pogoda teraz
+  const freeDay = !cur && !ws.some(w => w.start.toDateString() === now.toDateString());
+  if(freeDay || !html) html = wxCard('Teraz', now) + html;
   el.innerHTML = html;
 }
 
