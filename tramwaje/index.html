@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14213d">
-<title>Który tramwaj</title>
+<title>Jak poruszać się po mieście</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -114,12 +114,18 @@
   .ticketBar.warn{background:#fff4d6}
   .ticketBar.bad{background:#fde2e2;color:#7f1d1d}
   .fala{background:#14213d;color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;text-decoration:none;font-size:14px;white-space:nowrap}
+  .wxBar{display:flex;gap:6px;margin-bottom:6px}
+  .wxBar:empty{display:none}
+  .wx{flex:1;min-width:0;background:var(--card);border-radius:10px;padding:7px 9px;font-size:13px;line-height:1.3}
+  .wx small{display:block;color:var(--mut);font-size:11px}
+  .wx b{font-size:17px}
+  .wx.bad{background:#fff4d6}
   .shiftLine{font-size:13px;color:var(--mut);padding:2px 2px 8px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Który tramwaj</h1>
+  <h1>Jak poruszać się po mieście</h1>
   <div class="tabs">
     <button id="tHome">Start</button>
     <button id="tStop" class="on">Szukaj</button>
@@ -133,6 +139,7 @@
 <main>
   <section id="homeView">
     <div id="ticketBar" class="ticketBar"></div>
+    <div id="wxBar" class="wxBar"></div>
     <div id="shiftLine" class="shiftLine"></div>
     <div id="homeAlerts"></div>
     <div id="homeCards"></div>
@@ -175,7 +182,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 25.11</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 28.11</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -533,6 +540,49 @@ function orderedFavs(){
   const rank = f => { const i = order.indexOf(roleOf(f)); return i < 0 ? 9 : i };
   return [...state.favs].sort((a, b) => rank(a) - rank(b));
 }
+// ---------- pogoda na drogę do pracy i z powrotem (Open-Meteo, Gdańsk) ----------
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=54.36&longitude=18.64&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m&timezone=Europe%2FWarsaw&forecast_days=4';
+const WX_CODES = {0:['☀️','pogodnie'],1:['🌤️','przeważnie pogodnie'],2:['⛅','zachmurzenie'],3:['☁️','pochmurno'],45:['🌫️','mgła'],48:['🌫️','szadź, mgła'],
+  51:['🌦️','mżawka'],53:['🌦️','mżawka'],55:['🌧️','gęsta mżawka'],56:['🧊','marznąca mżawka'],57:['🧊','marznąca mżawka'],
+  61:['🌧️','słaby deszcz'],63:['🌧️','deszcz'],65:['🌧️','ulewa'],66:['🧊','marznący deszcz'],67:['🧊','marznący deszcz'],
+  71:['🌨️','słaby śnieg'],73:['🌨️','śnieg'],75:['❄️','intensywny śnieg'],77:['🌨️','krupa śnieżna'],
+  80:['🌦️','przelotny deszcz'],81:['🌧️','przelotne opady'],82:['⛈️','silne przelotne opady'],85:['🌨️','przelotny śnieg'],86:['❄️','silny przelotny śnieg'],
+  95:['⛈️','burza'],96:['⛈️','burza z gradem'],99:['⛈️','burza z gradem']};
+state.wx = null; state.wxAt = 0;
+async function loadWeather(){
+  if(state.wx && Date.now() - state.wxAt < 30 * 60000) return;
+  try{ state.wx = (await fetchJSON(WX_URL, 15000)).hourly; state.wxAt = Date.now() }catch(e){}
+}
+function wxAt(d){
+  const h = state.wx; if(!h) return null;
+  const p = Object.fromEntries(WAW.formatToParts(d).map(x => [x.type, x.value]));
+  const key = `${p.year}-${p.month}-${p.day}T${p.hour}:00`;
+  const i = h.time.indexOf(key); if(i < 0) return null;
+  return {t: h.temperature_2m[i], f: h.apparent_temperature[i], pp: h.precipitation_probability[i], pr: h.precipitation[i], c: h.weather_code[i], w: h.wind_speed_10m[i]};
+}
+function wxCard(label, when){
+  const x = wxAt(when); if(!x) return '';
+  const [ico, txt] = WX_CODES[x.c] || ['🌡️', ''];
+  const bad = x.pp >= 50 || x.t <= 0 || x.w >= 40 || [56,57,66,67,75,82,86,95,96,99].includes(x.c);
+  const extra = [x.pp >= 20 ? `opady ${x.pp}%` : '', x.w >= 25 ? `wiatr ${Math.round(x.w)} km/h` : '', Math.round(x.f) !== Math.round(x.t) ? `odcz. ${Math.round(x.f)}°` : ''].filter(Boolean).join(' · ');
+  const same = when.toDateString() === new Date().toDateString();
+  return `<div class="wx ${bad ? 'bad' : ''}"><small>${label} · ${same ? 'dziś' : dayName(when)} ${hhmm(when)}</small>
+    ${ico} <b>${Math.round(x.t)}°</b> ${txt}${extra ? `<small>${extra}</small>` : ''}</div>`;
+}
+async function renderWeather(){
+  const el = document.getElementById('wxBar'); if(!el) return;
+  await loadWeather();
+  const now = new Date(), ws = shiftWindows(now);
+  const goT = w => new Date(+w.start - 60 * 60000), backT = w => new Date(+w.end + 15 * 60000);
+  const cur = ws.find(w => now >= goT(w) && now <= new Date(+w.end + 2 * 3600e3));
+  const nxt = ws.find(w => goT(w) > now);
+  let html = '';
+  if(cur){ html = wxCard('Powrót', backT(cur)) + (nxt ? wxCard('Do pracy', goT(nxt)) : '') }
+  else if(nxt){ html = wxCard('Do pracy', goT(nxt)) + wxCard('Powrót', backT(nxt)) }
+  if(!html) html = wxCard('Teraz', now);
+  el.innerHTML = html;
+}
+
 function renderShiftLine(){
   const el = document.getElementById('shiftLine'); if(!el) return;
   const cs = commuteState(), now = new Date();
@@ -728,7 +778,7 @@ async function loadHome(){
     box.innerHTML = '<div class="muted">Dodaj ulubione przystanki: wyszukaj przystanek i stuknij gwiazdkę. Pojawią się tutaj z najbliższymi odjazdami.</div>';
     return;
   }
-  renderShiftLine(); renderTicket();
+  renderShiftLine(); renderTicket(); renderWeather();
   state.depRefs = [];
   const favs = orderedFavs();
   const ids = [...box.querySelectorAll('.card')].map(c => c.dataset.id).join(',');
