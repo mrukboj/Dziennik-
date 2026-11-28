@@ -773,12 +773,12 @@ function depRow(d, now, stop){
 
 async function loadHome(){
   const box = document.getElementById('homeCards');
-  renderTicket();
+  renderTicket(); renderWeather();
   if(!state.favs.length){
     box.innerHTML = '<div class="muted">Dodaj ulubione przystanki: wyszukaj przystanek i stuknij gwiazdkę. Pojawią się tutaj z najbliższymi odjazdami.</div>';
     return;
   }
-  renderShiftLine(); renderTicket(); renderWeather();
+  renderShiftLine();
   state.depRefs = [];
   const favs = orderedFavs();
   const ids = [...box.querySelectorAll('.card')].map(c => c.dataset.id).join(',');
