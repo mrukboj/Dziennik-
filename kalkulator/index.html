@@ -388,6 +388,8 @@ function parseH(s){
   return v<=90?v/60:v;
 }
 function fmt(n){return(Math.round(n*100)/100).toFixed(2).replace('.',',');}
+// kwota pozycji jak na wykazie: do 3 miejsc po przecinku, bez zaokrąglania do groszy
+function fmt3(n){var r=Math.round(n*1000)/1000;return(Math.abs(r*100-Math.round(r*100))<1e-6?r.toFixed(2):r.toFixed(3)).replace('.',',');}
 function bruttoSum(m){return getMiesiac(m||curM()).wpisy.reduce(function(a,w){return a+(w.total||0);},0);}
 function dniP(m){return getMiesiac(m||curM()).wpisy.filter(function(w){return w.typ!=='BON';}).length;}
 function dniPoz(){return Math.max(0,getMiesiac(curM()).dni-dniP());}
@@ -680,7 +682,7 @@ function renderPoz(){
     // top: numer + suma + usuń
     var top=document.createElement('div');top.className='poz-top';
     var num=document.createElement('div');num.className='poz-num';num.textContent='POZYCJA '+(i+1);
-    var sv=document.createElement('div');sv.className='poz-suma-val';sv.id='psum-'+i;sv.textContent=sum>0?fmt(sum)+' zł':'—';
+    var sv=document.createElement('div');sv.className='poz-suma-val';sv.id='psum-'+i;sv.textContent=sum>0?fmt3(sum)+' zł':'—';
     var del=document.createElement('button');del.className='poz-del';del.textContent='USUŃ';
     del.addEventListener('click',function(){
       fPoz.splice(i,1);
@@ -697,19 +699,19 @@ function renderPoz(){
     var r2=document.createElement('div');r2.className='poz-r2';
     r2.appendChild(mkF('STAWKA (zł)',p.stawka,'number','0.1066',i,'stawka',function(){
       var s=(parseFloat(fPoz[i].stawka)||0)*(parseFloat(fPoz[i].ilosc)||0);
-      var el=document.getElementById('isum-'+i);if(el)el.value=s>0?fmt(s)+' zł':'';
-      var sv=document.getElementById('psum-'+i);if(sv)sv.textContent=s>0?fmt(s)+' zł':'—';
+      var el=document.getElementById('isum-'+i);if(el)el.value=s>0?fmt3(s)+' zł':'';
+      var sv=document.getElementById('psum-'+i);if(sv)sv.textContent=s>0?fmt3(s)+' zł':'—';
     }));
     r2.appendChild(mkF('ILOŚĆ (szt.)',p.ilosc,'number','300',i,'ilosc',function(){
       var s=(parseFloat(fPoz[i].stawka)||0)*(parseFloat(fPoz[i].ilosc)||0);
-      var el=document.getElementById('isum-'+i);if(el)el.value=s>0?fmt(s)+' zł':'';
-      var sv=document.getElementById('psum-'+i);if(sv)sv.textContent=s>0?fmt(s)+' zł':'—';
+      var el=document.getElementById('isum-'+i);if(el)el.value=s>0?fmt3(s)+' zł':'';
+      var sv=document.getElementById('psum-'+i);if(sv)sv.textContent=s>0?fmt3(s)+' zł':'—';
     }));
     var fSuma=document.createElement('div');fSuma.className='pf';
     var lSuma=document.createElement('div');lSuma.className='pf-lbl';lSuma.textContent='SUMA (zł)';
     var iSuma=document.createElement('input');iSuma.className='pf-in ro';iSuma.type='text';
     iSuma.readOnly=true;iSuma.tabIndex=-1;iSuma.id='isum-'+i;
-    iSuma.value=sum>0?fmt(sum)+' zł':'';
+    iSuma.value=sum>0?fmt3(sum)+' zł':'';
     fSuma.appendChild(lSuma);fSuma.appendChild(iSuma);
     r2.appendChild(fSuma);
 
@@ -829,7 +831,7 @@ function calcDay(){
       var przP=parseH(p.przP)||0;
       var przA=parseH(p.przA)||0;
       var pozName=p.opis||'Pozycja';
-      if(akord>0){lines.push(pozName+': '+fmt(akord)+' zł');total+=akord;}
+      if(akord>0){lines.push(pozName+': '+fmt3(akord)+' zł');total+=akord;}
       if(uruch>0){lines.push('  Uruchomienie: '+fmt(uruch)+' zł');total+=uruch;}
       if(przP>0){var v=przP*stG;lines.push('  Przerwa płatna: '+fmt(v)+' zł');total+=v;}
       if(przA>0){var v=przA*stG;lines.push('  Awaria płatna: '+fmt(v)+' zł');total+=v;}
