@@ -1085,8 +1085,8 @@ function renderKwitki(){
     res.push('Akord: wykaz <b>'+fmt(k.suma)+'</b> · moje '+fmt(r.akord)+' → <b style="color:'+(Math.abs(dA)<20?'var(--green)':'var(--yellow)')+'">'+kwSign(dA)+'</b>');
   }
   if(typeof k.zas==='number'&&typeof k.akd==='number'){
-    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.inne),kb=bruttoSum(m);
-    res.push('Brutto z paska <b>'+fmt(brt)+'</b> · kalkulator '+fmt(kb)+' → <b>'+kwSign(brt-kb)+'</b>');
+    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr);
+    res.push('Brutto z paska <b>'+fmt(brt)+'</b> · kalkulator'+(kwN(k.wg)||kwN(k.wyr)?' + WG + wyróżn.':'')+' '+fmt(kb)+' → <b>'+kwSign(brt-kb)+'</b>');
     if(typeof k.suma==='number'){
       var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr)+kwN(k.sila);
       var ocz=r.przestoje+r.urlop,full=ocz+r.nocki+r.soboty,d=poza-full;
