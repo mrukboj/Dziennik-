@@ -817,8 +817,9 @@ function calcDay(){
   var czas=parseH(document.getElementById('fCzas').value);
   var dodN=parseH(document.getElementById('fDodN').value);
   var dodS=parseInt(document.getElementById('fDodS').value)||0;
-  var stG=parseFloat(document.getElementById('fStG').value)||S.settings.stawki.godzinowa;
-  var stU=parseFloat(document.getElementById('fStURL').value)||S.settings.stawki.urlopowa;
+  // stawka z pola godzinówki tylko dla dnia typu G — dla akordu przerwy/awarie zawsze po stawce z ustawień
+  var stG=(typ==='G'?parseFloat(document.getElementById('fStG').value):0)||S.settings.stawki.godzinowa;
+  var stU=(typ==='URL'?parseFloat(document.getElementById('fStURL').value):0)||S.settings.stawki.urlopowa;
   var stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota;
   var total=0,lines=[];
   if(typ==='A'){
@@ -1011,6 +1012,32 @@ function buildWyplatyCard(){
   card.querySelector('#wyNag').addEventListener('change',function(e){
     S.wyplaty[rok].nagroda=wyNum(e.target.value);persist();renderRoczne();});
   return card;
+}
+
+// naprawa wpisów akordowych, w których przerwy/awarie policzono po złej stawce (wyciek z pola godzinówki)
+function naprawPrzerwy(){
+  var stG=S.settings.stawki.godzinowa,stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota,n=0;
+  Object.keys(S.miesiac).forEach(function(m){(S.miesiac[m].wpisy||[]).forEach(function(w){
+    if(w.typ!=='A')return;
+    var ak=0,prz=0;(w.pozycje||[]).forEach(function(p){ak+=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0)+(parseFloat(p.uruch)||0);prz+=(parseH(p.przP)||0)+(parseH(p.przA)||0);});
+    if(prz<=0)return;
+    var dod=(parseH(w.dodN)||0)*stN+(parseInt(w.dodS)===1?stS:0);
+    var used=((w.total||0)-ak-dod)/prz;
+    if(used>=15)return;
+    var lines=[],total=0;
+    (w.pozycje||[]).forEach(function(p){
+      var a=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0),u=parseFloat(p.uruch)||0,pp=parseH(p.przP)||0,pa=parseH(p.przA)||0;
+      if(a>0){lines.push((p.opis||'Pozycja')+': '+fmt(a)+' zł');total+=a;}
+      if(u>0){lines.push('  Uruchomienie: '+fmt(u)+' zł');total+=u;}
+      if(pp>0){lines.push('  Przerwa płatna: '+fmt(pp*stG)+' zł');total+=pp*stG;}
+      if(pa>0){lines.push('  Awaria płatna: '+fmt(pa*stG)+' zł');total+=pa*stG;}
+    });
+    var dn=parseH(w.dodN)||0;if(dn>0){lines.push('Nocny: '+fmt(dn*stN)+' zł');total+=dn*stN;}
+    if(parseInt(w.dodS)===1){lines.push('Sobota: '+fmt(stS)+' zł');total+=stS;}
+    w.total=total;w.breakdown=lines;n++;
+  });});
+  if(n)persist();
+  return n;
 }
 
 // ── KWITKI: wykaz akordu + pasek wypłaty ──
@@ -1308,7 +1335,9 @@ loadState();
 if(!S.currentMonth)S.currentMonth=todayMonth();
 var apr=getMiesiac('2026-04');
 if(!apr.wpisy||!apr.wpisy.length){apr.wpisy=buildKwiecien();apr.dni=23;persist();}
+var napr=naprawPrzerwy();
 renderDash();initForm();fillSett();
+if(napr)setTimeout(function(){alert('Poprawiono '+napr+' wpis(ów): przerwy/awarie były liczone po złej stawce.');},300);
 </script>
 </body>
 </html>
