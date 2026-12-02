@@ -134,6 +134,21 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 .wy-bon .pin{flex:1;width:0;min-width:0;}
 .wy-cmp{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:10px;line-height:1.7;}
 .wy-cmp b{color:var(--text);font-weight:700;}
+/* kwitki */
+.kw-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;margin-bottom:8px;}
+.kw-f{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.kw-f span{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;}
+.kw-f .pin{width:100%;min-width:0;box-sizing:border-box;}
+.kw-sec{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--accent);margin:8px 0 6px;}
+.kw-res{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;margin-top:8px;border-top:1px solid var(--border);padding-top:8px;}
+.kw-res b{color:var(--text);}
+.kw-chk{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;}
+.kw-ta{width:100%;box-sizing:border-box;min-height:70px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;border-radius:6px;padding:6px;}
+.kw-btn{background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:6px;cursor:pointer;margin:6px 6px 0 0;}
+.kw-tab{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10px;margin-top:8px;}
+.kw-tab td,.kw-tab th{padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;}
+.kw-tab th{color:var(--muted);font-weight:400;}
+.kw-tab td:first-child,.kw-tab th:first-child{text-align:left;}
 /* ustawienia */
 .spanel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -198,6 +213,8 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
     </div>
     <div class="stitle">Wydajność miesiąca</div>
     <div class="wyd-box" id="wyd-dash"></div>
+    <div class="stitle">Rozliczenie z kwitków</div>
+    <div id="kw-area"></div>
   </div>
 
   <!-- WPIS -->
@@ -614,6 +631,7 @@ function renderDash(){
   document.getElementById('sv-dodatki').textContent=fmt(sumDodatki)+' zł';
 
   renderWydBox(document.getElementById('wyd-dash'),m);
+  renderKwitki();
 }
 
 // ── FORMULARZ ──
@@ -992,6 +1010,165 @@ function buildWyplatyCard(){
     S.wyplaty[rok].m[+inp.getAttribute('data-i')]=wyNum(inp.value);persist();renderRoczne();});});
   card.querySelector('#wyNag').addEventListener('change',function(e){
     S.wyplaty[rok].nagroda=wyNum(e.target.value);persist();renderRoczne();});
+  return card;
+}
+
+// ── KWITKI: wykaz akordu + pasek wypłaty ──
+function rozbicie(m){
+  var stG=S.settings.stawki.godzinowa,stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota;
+  var r={akord:0,przestoje:0,urlop:0,nocki:0,soboty:0,bon:0,nockiH:0,sobotyN:0};
+  getMiesiac(m).wpisy.forEach(function(w){
+    if(w.typ==='A'){
+      (w.pozycje||[]).forEach(function(p){
+        r.akord+=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0)+(parseFloat(p.uruch)||0);
+        r.przestoje+=((parseH(p.przP)||0)+(parseH(p.przA)||0))*stG;
+      });
+    } else if(w.typ==='G'){r.przestoje+=(parseH(w.czas)||0)*stG;}
+    else if(w.typ==='URL'){r.urlop+=w.total||0;}
+    else if(w.typ==='BON'){r.bon+=w.bonKwota||0;}
+    if(w.typ!=='BON'){
+      var n=parseH(w.dodN)||0;r.nockiH+=n;r.nocki+=n*stN;
+      if(parseInt(w.dodS)===1){r.soboty+=stS;r.sobotyN++;}
+    }
+  });
+  return r;
+}
+var KW_F=[
+  {k:'suma',l:'SUMA AKORDU',s:'w'},{k:'wg',l:'WYRÓWNANIE (WG)',s:'w'},{k:'wyr',l:'WYRÓŻNIENIE',s:'w'},
+  {k:'zas',l:'ZASADNICZE',s:'p'},{k:'akd',l:'DODATEK AKORDOWY',s:'p'},{k:'sila',l:'SIŁA WYŻSZA',s:'p'},
+  {k:'inne',l:'INNE (BRUTTO)',s:'p'},{k:'wypl',l:'DO WYPŁATY (→ ROCZNE)',s:'p'}
+];
+function kwGet(m){if(!S.kwitki)S.kwitki={};if(!S.kwitki[m])S.kwitki[m]={};return S.kwitki[m];}
+function kwN(v){return typeof v==='number'?v:0;}
+function kwSign(v){return(v>=0?'+':'−')+fmt(Math.abs(v));}
+function kwHM(h){var neg=h<0;h=Math.abs(h);var mm=Math.round(h*60);return(neg?'−':'')+Math.floor(mm/60)+':'+('0'+mm%60).slice(-2);}
+function renderKwitki(){
+  var area=document.getElementById('kw-area');if(!area)return;
+  var m=curM(),k=kwGet(m),r=rozbicie(m);
+  var card=document.createElement('div');card.className='year-card';
+  var fields=function(sec){return KW_F.filter(function(f){return f.s===sec;}).map(function(f){
+    return'<label class="kw-f"><span>'+f.l+'</span><input class="pin" type="text" inputmode="decimal" data-k="'+f.k+'" value="'+(typeof k[f.k]==='number'?fmt(k[f.k]):'')+'" placeholder="—"></label>';}).join('');};
+  var h='<div class="kw-sec">WYKAZ AKORDU</div><div class="kw-grid">'+fields('w')+'</div>'+
+    '<div class="kw-sec">PASEK WYPŁATY</div><div class="kw-grid">'+fields('p')+'</div>'+
+    '<label class="kw-chk"><input type="checkbox" id="kwSilaP"'+(k.silaP?' checked':'')+'> siła wyższa to moje przestoje</label>';
+  var res=[];
+  if(typeof k.suma==='number'){
+    var dA=k.suma-r.akord;
+    res.push('Akord: wykaz <b>'+fmt(k.suma)+'</b> · moje '+fmt(r.akord)+' → <b style="color:'+(Math.abs(dA)<20?'var(--green)':'var(--yellow)')+'">'+kwSign(dA)+'</b>');
+  }
+  if(typeof k.zas==='number'&&typeof k.akd==='number'){
+    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.inne),kb=bruttoSum(m);
+    res.push('Brutto z paska <b>'+fmt(brt)+'</b> · kalkulator '+fmt(kb)+' → <b>'+kwSign(brt-kb)+'</b>');
+    if(typeof k.suma==='number'){
+      var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr)+(k.silaP?kwN(k.sila):0);
+      var ocz=r.przestoje+r.urlop,full=ocz+r.nocki+r.soboty,d=poza-full;
+      res.push('Poza akordem na pasku: <b>'+fmt(poza)+'</b>'+(k.silaP?' (z siłą wyższą)':(kwN(k.sila)?' (+ siła wyższa '+fmt(k.sila)+' osobno)':'')));
+      res.push('U Ciebie: przestoje+urlop '+fmt(ocz)+(r.nocki?' · nocki '+fmt(r.nocki)+' ('+kwHM(r.nockiH)+' h)':'')+(r.soboty?' · soboty '+fmt(r.soboty):''));
+      var col=d>=-20?'var(--green)':'var(--red)';
+      res.push('Różnica: <b style="color:'+col+'">'+kwSign(d)+' zł</b>');
+      if(d<-20){
+        var hint=[];
+        if(r.nocki>0&&Math.abs(-d-r.nocki)<=Math.max(40,r.nocki*0.3))hint.push('≈ kwota nocek');
+        if(r.soboty>0&&Math.abs(-d-r.soboty)<=Math.max(40,r.soboty*0.3))hint.push('≈ kwota sobót');
+        if(r.nocki>0&&r.soboty>0&&Math.abs(-d-r.nocki-r.soboty)<=60)hint.push('≈ nocki + soboty');
+        if(hint.length)res.push('<b style="color:var(--red)">Brak wygląda na: '+hint.join(', ')+'</b>');
+      }
+    }
+  }
+  if(!res.length)res.push('Wpisz sumę akordu z wykazu oraz zasadnicze i dodatek akordowy z paska, żeby zobaczyć porównanie.');
+  h+='<div class="kw-res">'+res.join('<br>')+'</div>';
+  card.innerHTML='<div class="year-title">🧾 KWITKI — '+monthLabel(m)+'</div>'+h;
+  area.innerHTML='';area.appendChild(card);
+  card.querySelectorAll('input[data-k]').forEach(function(inp){inp.addEventListener('change',function(){
+    var key=inp.getAttribute('data-k'),v=wyNum(inp.value);
+    if(v===null)delete k[key];else k[key]=v;
+    if(key==='wypl'){kwDoRocznego(m,v);}
+    persist();renderKwitki();});});
+  card.querySelector('#kwSilaP').addEventListener('change',function(e){k.silaP=e.target.checked;persist();renderKwitki();});
+  area.appendChild(buildMeldCard(m,k));
+}
+function kwDoRocznego(m,v){
+  // wypłata za dany miesiąc przychodzi w następnym — tam ląduje w zestawieniu rocznym
+  wyEnsure();var y=+m.slice(0,4),i=parseInt(m.slice(5,7),10);if(i>11){i=0;y++;}y=String(y);
+  if(!S.wyplaty[y])S.wyplaty[y]={m:[null,null,null,null,null,null,null,null,null,null,null,null],nagroda:null};
+  S.wyplaty[y].m[i]=v;
+}
+
+// import tekstu z Obiektywu Google: daty, czasy i st×czas wyłapywane wg wyglądu
+function parseWykaz(t){
+  var dates=[],times=[],sx=[],re,mm;
+  re=/(^|[^\d])(\d{2})[. ](\d{2})\.(20\d{2})(?!\d)/g;
+  while((mm=re.exec(t)))dates.push(mm[4]+'-'+mm[3]+'-'+mm[2]);
+  re=/(^|[^\d.:])(\d{1,3})[:.](\d{2})[:.](\d{2})(?![\d.:])/g;
+  var total=null;
+  while((mm=re.exec(t))){var hh=+mm[2],v=hh+(+mm[3])/60+(+mm[4])/3600;if(mm[2].length===3||hh>=24){total=v;continue;}times.push(v);}
+  re=/(\d+[.,]\d+)\s*(PRAWDA|FA[ŁL]SZ)/g;
+  while((mm=re.exec(t)))sx.push(parseFloat(mm[1].replace(',','.')));
+  var st=22.1,sm=t.match(/\b(\d{2})[.,](\d)\b(?=[^\n]*\n?[^\n]*(PRAWDA|FA))/);if(sm)st=parseFloat(sm[1]+'.'+sm[2]);
+  var suma=null,lines=t.split(/\n/),si=-1;
+  for(var i=0;i<lines.length;i++){if(/suma/i.test(lines[i])){si=i;break;}}
+  if(si>=0)for(var j=si;j<lines.length;j++){var x=lines[j].trim().match(/^(\d{3,5}[.,]\d{1,2})$/);if(x){suma=parseFloat(x[1].replace(',','.'));break;}}
+  var rows=[],n=Math.min(dates.length,times.length);
+  for(var r=0;r<n;r++){var ok=sx.length===times.length?Math.abs(sx[r]-times[r]*st)<0.06:null;rows.push({d:dates[r],h:times[r],ok:ok});}
+  return{dates:dates.length,times:times.length,sx:sx.length,rows:rows,total:total,suma:suma,st:st};
+}
+function mojeGodziny(m){
+  var o={};
+  getMiesiac(m).wpisy.forEach(function(w){
+    if(w.typ!=='A')return;
+    var h=0;(w.pozycje||[]).forEach(function(p){h+=parseH(p.czas)||0;});
+    if(!h)h=parseH(w.czas)||0;
+    o[w.data]=(o[w.data]||0)+h;
+  });
+  return o;
+}
+var kwParsed=null;
+function buildMeldCard(m,k){
+  var card=document.createElement('div');card.className='year-card';
+  var h='<div class="year-title">📋 MELDUNKI Z WYKAZU (dzień po dniu)</div>'+
+    '<div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px">Zeskanuj wykaz, w Zdjęciach Google: Obiektyw → Tekst → Kopiuj, wklej tutaj.</div>'+
+    '<textarea class="kw-ta" id="kwTxt" placeholder="wklej tekst z Obiektywu…"></textarea>'+
+    '<button class="kw-btn" id="kwParse">ANALIZUJ</button>';
+  if(kwParsed&&kwParsed.m===m){
+    var p=kwParsed.p,good=p.dates===p.times&&p.times===p.sx&&p.rows.length>0;
+    var bad=p.rows.filter(function(r){return r.ok===false;}).length;
+    var sumH=p.rows.reduce(function(a,r){return a+r.h;},0);
+    h+='<div class="kw-res">Daty <b>'+p.dates+'</b> · czasy <b>'+p.times+'</b> · st×czas <b>'+p.sx+'</b>'+
+      (good?' <b style="color:var(--green)">✓ zgadza się</b>':' <b style="color:var(--red)">✗ liczby się nie zgadzają — sprawdź tekst</b>')+
+      '<br>Suma czasów '+kwHM(sumH)+(p.total!==null?' · na kartce '+kwHM(p.total)+(Math.abs(p.total-sumH)<0.02?' <b style="color:var(--green)">✓</b>':' <b style="color:var(--red)">✗</b>'):'')+
+      (bad?'<br><b style="color:var(--yellow)">'+bad+' wierszy nie pasuje do st×czas</b>':'')+
+      (p.suma!==null?'<br>Suma akordu z kartki: <b>'+fmt(p.suma)+'</b>':'')+'</div>'+
+      (good?'<button class="kw-btn" id="kwSave">ZAPISZ MELDUNKI</button>':'')+
+      '<button class="kw-btn" id="kwCancel" style="border-color:var(--muted);color:var(--muted)">ANULUJ</button>';
+  }
+  if(k.meld&&k.meld.length){
+    var w={};k.meld.forEach(function(r){w[r.d]=(w[r.d]||0)+r.h;});
+    var my=mojeGodziny(m),days=Object.keys(w).concat(Object.keys(my).filter(function(d){return d.slice(0,7)===m;})).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();
+    var tw=0,tm=0,rows=days.map(function(d){
+      var a=w[d],b=my[d];tw+=a||0;tm+=b||0;
+      var diff=(a!==undefined&&b!==undefined)?b-a:null,col='var(--muted)';
+      if(diff!==null)col=Math.abs(diff)<=10/60?'var(--green)':'var(--yellow)';
+      if(a===undefined||b===undefined)col='var(--red)';
+      return'<tr><td>'+d.slice(8)+'.'+d.slice(5,7)+'</td><td>'+(a!==undefined?kwHM(a):'—')+'</td><td>'+(b!==undefined?kwHM(b):'—')+'</td><td style="color:'+col+'">'+(diff!==null?(diff>=0?'+':'')+kwHM(diff):'brak')+'</td></tr>';
+    }).join('');
+    h+='<table class="kw-tab"><tr><th>DZIEŃ</th><th>WYKAZ</th><th>MOJE</th><th>RÓŻN.</th></tr>'+rows+
+      '<tr><td><b>RAZEM</b></td><td><b>'+kwHM(tw)+'</b></td><td><b>'+kwHM(tm)+'</b></td><td><b>'+(tm-tw>=0?'+':'')+kwHM(tm-tw)+'</b></td></tr></table>'+
+      '<div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:6px">Moje = suma czasów z pozycji akordowych. Data na wykazie to data meldunku — przy nockach może przeskoczyć na następny dzień.</div>'+
+      '<button class="kw-btn" id="kwDel" style="border-color:var(--red);color:var(--red)">USUŃ MELDUNKI</button>';
+  }
+  card.innerHTML=h;
+  card.querySelector('#kwParse').addEventListener('click',function(){
+    var t=card.querySelector('#kwTxt').value;if(!t.trim())return;
+    kwParsed={m:m,p:parseWykaz(t)};renderKwitki();});
+  var b;
+  if((b=card.querySelector('#kwSave')))b.addEventListener('click',function(){
+    k.meld=kwParsed.p.rows.map(function(r){return{d:r.d,h:Math.round(r.h*10000)/10000};});
+    if(typeof k.suma!=='number'&&kwParsed.p.suma!==null)k.suma=kwParsed.p.suma;
+    kwParsed=null;persist();renderKwitki();});
+  if((b=card.querySelector('#kwCancel')))b.addEventListener('click',function(){kwParsed=null;renderKwitki();});
+  if((b=card.querySelector('#kwDel')))b.addEventListener('click',function(){
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='NA PEWNO? STUKNIJ JESZCZE RAZ';return;}
+    delete k.meld;persist();renderKwitki();});
   return card;
 }
 
