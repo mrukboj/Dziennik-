@@ -336,6 +336,8 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
         <div class="fg"><label>Urlopowa</label><input type="number" id="stURL" step="0.01"></div>
         <div class="fg"><label>Nocna</label><input type="number" id="stN" step="0.01"></div>
         <div class="fg"><label>Sobotni</label><input type="number" id="stS" step="1"></div>
+        <div class="fg"><label>Maszyna PEX (zł/h)</label><input type="number" id="stPEX" step="0.01"></div>
+        <div class="fg"><label>Tool Factory (zł/h)</label><input type="number" id="stTF" step="0.01"></div>
       </div>
     </div>
     <button class="bsub" onclick="saveSett()">ZAPISZ USTAWIENIA</button>
@@ -719,6 +721,7 @@ function renderPoz(){
       var s=(parseFloat(fPoz[i].stawka)||0)*(parseFloat(fPoz[i].ilosc)||0);
       var el=document.getElementById('isum-'+i);if(el)el.value=s>0?fmt3(s)+' zł':'';
       var sv=document.getElementById('psum-'+i);if(sv)sv.textContent=s>0?fmt3(s)+' zł':'—';
+      odswiezWyl(i);
     }));
     r2.appendChild(mkF('ILOŚĆ (szt.)',p.ilosc,'number','300',i,'ilosc',function(){
       var s=(parseFloat(fPoz[i].stawka)||0)*(parseFloat(fPoz[i].ilosc)||0);
@@ -733,22 +736,40 @@ function renderPoz(){
     fSuma.appendChild(lSuma);fSuma.appendChild(iSuma);
     r2.appendChild(fSuma);
 
+    // maszyna: stawka godzinowa maszyny do wyliczenia stawki za sztukę
+    var rM=document.createElement('div');rM.className='pf';rM.style.marginBottom='8px';
+    var lM=document.createElement('div');lM.className='pf-lbl';lM.textContent='MASZYNA';
+    var mRow=document.createElement('div');mRow.style.cssText='display:flex;gap:6px;margin-top:4px;';
+    [['PEX','PEX'],['TF','Tool Factory']].forEach(function(o){
+      var b=document.createElement('button');b.className='ubtn'+((p.masz||'PEX')===o[0]?' active':'');
+      b.textContent=o[1]+' '+stTxt(stMasz(o[0]));
+      b.addEventListener('click',function(){fPoz[i].masz=o[0];mRow.querySelectorAll('.ubtn').forEach(function(x){x.classList.remove('active');});b.classList.add('active');odswiezWyl(i);});
+      mRow.appendChild(b);
+    });
+    rM.appendChild(lM);rM.appendChild(mRow);
     // rząd 3: cykle/h, gniazda, wydajność (auto)
     var r3=document.createElement('div');r3.className='poz-r3';
     r3.appendChild(mkF('CYKLE/h (z karty)',p.norma,'number','np. 50',i,'norma',function(){
       var g=parseFloat(fPoz[i].gniazda)||1;
       var c=parseFloat(fPoz[i].norma)||0;
       var si=document.getElementById('iwyd-'+i);if(si)si.value=c&&g?Math.round(c*g)+' szt/h':'';
+      odswiezWyl(i);
     }));
-    r3.appendChild(mkF('GNIAZDA',p.gniazda,'number','np. 6',i,'gniazda',function(){
+    r3.appendChild(mkF('FORMY (GNIAZDA)',p.gniazda,'number','np. 6',i,'gniazda',function(){
       var g=parseFloat(fPoz[i].gniazda)||1;
       var c=parseFloat(fPoz[i].norma)||0;
       var si=document.getElementById('iwyd-'+i);if(si)si.value=c&&g?Math.round(c*g)+' szt/h':'';
+      odswiezWyl(i);
     }));
     // pole auto: szt/h
     // rząd 4: czas, przerwa, awaria (dla wydajności)
     var r4=document.createElement('div');r4.className='poz-r2';
-    r4.appendChild(mkF('CZAS PRZY POZ. (h)',p.czas,'text','np. 7:30',i,'czas',null));
+    // zamiast czasu przy pozycji: stawka wyliczona z karty (maszyna / cykle / formy)
+    var fWyl=document.createElement('div');fWyl.className='pf';
+    var lWyl=document.createElement('div');lWyl.className='pf-lbl';lWyl.textContent='STAWKA Z KARTY';
+    var iWyl=document.createElement('input');iWyl.className='pf-in ro';iWyl.type='text';iWyl.readOnly=true;iWyl.id='iwyl-'+i;
+    fWyl.appendChild(lWyl);fWyl.appendChild(iWyl);
+    r4.appendChild(fWyl);
     r4.appendChild(mkF('PRZERWA (h)',p.przP,'text','0:00 lub 30',i,'przP',null));
     r4.appendChild(mkF('AWARIA (h)',p.przA,'text','0:00 lub 60',i,'przA',null));
 
@@ -795,9 +816,10 @@ function renderPoz(){
     iAw.addEventListener('input',function(e){fPoz[i].awDesc=e.target.value;});
     r6.appendChild(lAw);r6.appendChild(iAw);
 
-    card.appendChild(top);card.appendChild(r1);card.appendChild(sug);card.appendChild(r2);card.appendChild(r3);card.appendChild(r4);card.appendChild(efInfo);card.appendChild(r5);card.appendChild(r6);
+    card.appendChild(top);card.appendChild(r1);card.appendChild(sug);card.appendChild(r2);card.appendChild(rM);card.appendChild(r3);card.appendChild(r4);card.appendChild(efInfo);card.appendChild(r5);card.appendChild(r6);
     cont.appendChild(card);
     katSugestie(i,sug,card,false);
+    odswiezWyl(i);
   });
 }
 
@@ -1060,6 +1082,24 @@ function naprawPrzerwy(){
   });});
   if(n)persist();
   return n;
+}
+
+// ── STAWKA Z KARTY: stawka maszyny / cykle na godzinę / ilość form, obcięta do 4 miejsc jak w firmie ──
+function stMasz(m){var st=S.settings.stawki;return m==='TF'?(st.tf||42):(st.pex||35);}
+function stawkaZKarty(p){
+  var c=parseFloat(p.norma)||0,g=parseFloat(p.gniazda)||1;if(!c)return null;
+  return Math.floor(stMasz(p.masz||'PEX')/(c*g)*10000+1e-7)/10000;
+}
+function odswiezWyl(i){
+  var el=document.getElementById('iwyl-'+i);if(!el||!fPoz[i])return;
+  var w=stawkaZKarty(fPoz[i]),st=parseFloat(fPoz[i].stawka);
+  el.onclick=null;el.style.color='';el.style.cursor='';
+  if(w===null){el.value='';el.placeholder='podaj cykle';return;}
+  el.value=stTxt(w);
+  if(!st){el.style.color='var(--yellow)';el.value+=' ↑';el.style.cursor='pointer';
+    el.onclick=function(){fPoz[i].stawka=String(w);var si=el.closest('.poz-card').querySelector('.poz-r2 input');if(si){si.value=w;si.dispatchEvent(new Event('input'));}};}
+  else if(Math.abs(st-w)<0.00005){el.style.color='var(--green)';el.value+=' ✓';}
+  else{el.style.color='var(--red)';el.value+=' ≠';}
 }
 
 // ── KATALOG PRODUKTÓW ──
@@ -1449,6 +1489,8 @@ function fillSett(){
   document.getElementById('stURL').value=S.settings.stawki.urlopowa;
   document.getElementById('stN').value=S.settings.stawki.nocna;
   document.getElementById('stS').value=S.settings.stawki.sobota;
+  document.getElementById('stPEX').value=stMasz('PEX');
+  document.getElementById('stTF').value=stMasz('TF');
   renderProgiLista();renderKatalog();
 }
 
@@ -1460,6 +1502,8 @@ function saveSett(){
   S.settings.stawki.urlopowa=parseFloat(document.getElementById('stURL').value)||35;
   S.settings.stawki.nocna=parseFloat(document.getElementById('stN').value)||5.72;
   S.settings.stawki.sobota=parseFloat(document.getElementById('stS').value)||200;
+  S.settings.stawki.pex=parseFloat(document.getElementById('stPEX').value)||35;
+  S.settings.stawki.tf=parseFloat(document.getElementById('stTF').value)||42;
   persist();renderDash();goTab(0);
 }
 
