@@ -185,7 +185,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 b</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -565,12 +565,13 @@ function wxAt(d){
   const p = Object.fromEntries(WAW.formatToParts(d).map(x => [x.type, x.value]));
   const key = `${p.year}-${p.month}-${p.day}T${p.hour}:00`;
   const i = h.time.indexOf(key); if(i < 0) return null;
+  const hr = +p.hour, night = hr >= 17 || hr < 9;
   const g = (k, j = i) => h[k] ? h[k][j] : null;
   // opady i śnieg w ostatnich 12 godzinach (czy chodniki mogą być mokre)
   let wet = 0, snow = 0;
   for(let j = Math.max(0, i - 12); j <= i; j++){ wet += g('precipitation', j) || 0; snow += g('snowfall', j) || 0 }
   return {t: g('temperature_2m'), f: g('apparent_temperature'), pp: g('precipitation_probability'), pr: g('precipitation'), c: g('weather_code'),
-    w: g('wind_speed_10m'), gust: g('wind_gusts_10m'), dew: g('dew_point_2m'), rh: g('relative_humidity_2m'), soil: g('soil_temperature_0cm'), wet, snow};
+    night, w: g('wind_speed_10m'), gust: g('wind_gusts_10m'), dew: g('dew_point_2m'), rh: g('relative_humidity_2m'), soil: g('soil_temperature_0cm'), wet, snow};
 }
 // ocena śliskości: grunt bywa zimniejszy od powietrza, więc przy +1..+3° chodniki potrafią zamarzać
 function slipRisk(x){
@@ -584,6 +585,8 @@ function slipRisk(x){
   if(freezing && frost) return {lvl: 2, txt: 'szron, ślisko'};
   if(x.snow > 0.2 && nearZero) return {lvl: 2, txt: 'śnieg/błoto pośniegowe, ślisko'};
   if(nearZero && (x.wet > 0.2 || frost || x.rh >= 92)) return {lvl: 1, txt: 'miejscami może być ślisko'};
+  // nocą chodnik wychładza się mocniej niż powietrze i niż grunt w modelu: przy +5° i wilgoci bywa już ślisko
+  if(x.night && x.t <= 5 && soil <= 3 && (x.rh >= 80 || x.wet > 0 || x.dew >= soil - 2)) return {lvl: 1, txt: 'noc blisko zera – możliwa ślizgawica'};
   return null;
 }
 function wxCard(label, when){
@@ -594,7 +597,8 @@ function wxCard(label, when){
   const extra = [`odcz. ${Math.round(x.f)}°`,
     x.pp >= 20 ? `opady ${x.pp}%${x.pr > 0 ? ' (' + x.pr.toFixed(1) + ' mm)' : ''}` : '',
     x.w >= 20 || (x.gust || 0) >= 45 ? `wiatr ${Math.round(x.w)}${x.gust ? '–' + Math.round(x.gust) : ''} km/h` : '',
-    x.soil != null && Math.abs(x.soil - x.t) >= 1.5 ? `grunt ${Math.round(x.soil)}°` : ''].filter(Boolean).join(' · ')
+    x.soil != null && Math.abs(x.soil - x.t) >= 1.5 ? `grunt ${Math.round(x.soil)}°` : '',
+    x.t <= 5 && x.rh != null ? `wilg. ${Math.round(x.rh)}%` : ''].filter(Boolean).join(' · ')
     + (slip ? `<span class="slip${slip.lvl > 1 ? ' hi' : ''}">⚠ ${slip.txt}</span>` : '');
   const same = when.toDateString() === new Date().toDateString();
   return `<div class="wx ${bad ? 'bad' : ''}"><small>${label} · ${same ? 'dziś' : dayName(when)} ${hhmm(when)}</small>
