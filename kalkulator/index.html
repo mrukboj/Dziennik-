@@ -1191,7 +1191,7 @@ function rozbicie(m){
 var KW_F=[
   {k:'suma',l:'SUMA AKORDU',s:'w'},{k:'czasAk',l:'CZAS ZAMELDOWANY (H)',s:'w',h:1},{k:'wg',l:'WYRÓWNANIE (WG)',s:'w'},{k:'wyr',l:'WYRÓŻNIENIE',s:'w'},
   {k:'godz',l:'GODZINY W MIESIĄCU',s:'p',h:1},{k:'nieob',l:'NIEOBECNOŚCI (H)',s:'p',h:1},
-  {k:'zas',l:'ZASADNICZE',s:'p'},{k:'akd',l:'DODATEK AKORDOWY',s:'p'},{k:'sila',l:'SIŁA WYŻSZA / URLOP',s:'p'},
+  {k:'zas',l:'ZASADNICZE',s:'p'},{k:'akd',l:'DODATEK AKORDOWY',s:'p'},{k:'sila',l:'SIŁA WYŻSZA / URLOP',s:'p'},{k:'noc',l:'GODZINY NOCNE (ZŁ)',s:'p'},
   {k:'inne',l:'INNE (BRUTTO)',s:'p'},{k:'wypl',l:'DO WYPŁATY (→ ROCZNE)',s:'p'}
 ];
 function kwGet(m){if(!S.kwitki)S.kwitki={};if(!S.kwitki[m])S.kwitki[m]={};return S.kwitki[m];}
@@ -1228,17 +1228,18 @@ function renderKwitki(){
     res.push('Akord: wykaz <b>'+fmt(k.suma)+'</b> · moje '+fmt(r.akord)+' → <b style="color:'+(Math.abs(dA)<20?'var(--green)':'var(--yellow)')+'">'+kwSign(dA)+'</b>');
   }
   if(typeof k.zas==='number'&&typeof k.akd==='number'){
-    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr);
+    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.noc)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr);
     res.push('Brutto z paska <b>'+fmt(brt)+'</b> · kalkulator'+(kwN(k.wg)||kwN(k.wyr)?' + WG + wyróżn.':'')+' '+fmt(kb)+' → <b>'+kwSign(brt-kb)+'</b>');
     if(typeof k.suma==='number'){
       // tak liczy firma: cały czas obecności poza akordem × stawka godzinowa (zaokrąglony do pełnych godzin)
-      var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr);
+      var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr),noc=kwN(k.noc);
       var godz=kwVal(k,auto,'godz'),nieob=kwVal(k,auto,'nieob'),czA=kwVal(k,auto,'czasAk');
       res.push('Poza akordem na pasku: <b>'+fmt(poza)+'</b> = '+(poza/stG).toFixed(2).replace('.',',')+' h × '+stTxt(stG));
       if(czA!==null&&czA!==undefined&&godz){
-        var hPoza=godz-nieob-czA,hR=Math.round(hPoza),ocz=hR*stG,full=ocz+r.nocki+r.soboty,d=poza-full;
+        var hPoza=godz-nieob-czA,hR=Math.round(hPoza),ocz=hR*stG,full=ocz+r.nocki+r.soboty,d=poza+noc-full;
         res.push('Godziny: '+kwHM(godz)+(nieob?' − nieob. '+kwHM(nieob):'')+' − akord '+kwHM(czA)+' = <b>'+kwHM(hPoza)+'</b> (≈'+hR+' h)');
         res.push('Należy się: '+hR+' h × '+stTxt(stG)+' = '+fmt(ocz)+(r.nocki?' + nocki '+fmt(r.nocki)+' ('+kwHM(r.nockiH)+' h)':'')+(r.soboty?' + soboty '+fmt(r.soboty):'')+' = <b>'+fmt(full)+'</b>');
+        if(r.nocki||noc)res.push('Nocki na pasku: '+fmt(noc)+' · u Ciebie '+fmt(r.nocki)+' → <b style="color:'+(Math.abs(noc-r.nocki)<=5?'var(--green)':'var(--red)')+'">'+kwSign(noc-r.nocki)+'</b>');
         res.push('Wpisane przez Ciebie przestoje: '+kwHM(r.przestoje/stG)+' h — firma płaci za cały czas poza akordem');
         var col=Math.abs(d)<=20?'var(--green)':(d<0?'var(--red)':'var(--yellow)');
         res.push('Różnica: <b style="color:'+col+'">'+kwSign(d)+' zł</b>');
