@@ -1249,15 +1249,17 @@ function kopiaInfo(){
   el.style.color=!d||(Date.now()-new Date(d).getTime())>30*864e5?'var(--yellow)':'var(--muted)';
 }
 function eksportuj(){
-  S.ostatniaKopia=new Date().toISOString().slice(0,10);persist();
-  var json=JSON.stringify(S),name='akord-kopia-'+S.ostatniaKopia+'.json';
+  var dzis=new Date().toISOString().slice(0,10),json=JSON.stringify(Object.assign({},S,{ostatniaKopia:dzis})),name='akord-kopia-'+dzis+'.json';
+  var zapisano=function(gdzie){S.ostatniaKopia=dzis;persist();kopiaInfo();var el=document.getElementById('kopia-info');el.textContent+=' — '+gdzie;};
   var blob=new Blob([json],{type:'application/json'});
   try{
     var file=new File([blob],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){});kopiaInfo();return;}
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:name}).then(function(){zapisano('udostępniono plik '+name);})
+        .catch(function(){document.getElementById('kopia-info').textContent='Anulowano — kopia nie została zapisana.';});return;}
   }catch(e){}
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);kopiaInfo();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);zapisano('plik '+name+' w folderze Pobrane');
 }
 function wczytaj(file){
   var rd=new FileReader();
