@@ -354,7 +354,7 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
       <button class="kw-btn" id="bExport">📤 UDOSTĘPNIJ (np. Dysk)</button>
       <button class="kw-btn" id="bPobierz">💾 POBIERZ PLIK</button>
       <button class="kw-btn" id="bImport" style="border-color:var(--yellow);color:var(--yellow)">📂 WCZYTAJ KOPIĘ</button>
-      <input type="file" id="fImport" accept=".json,application/json" style="display:none">
+      <input type="file" id="fImport" accept=".json,.txt,application/json,text/plain" style="display:none">
       <div id="kopia-info" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
     </div>
     <div class="spanel" style="margin-top:14px">
@@ -1258,9 +1258,10 @@ function kopiaBlad(msg){var el=document.getElementById('kopia-info');el.textCont
 // udostępnianie: Android przepuszcza tylko niektóre typy plików, więc kopia idzie jako text/plain z końcówką .json
 function eksportuj(){
   try{
-    var d=kopiaDane(),file=new File([d.json],d.name,{type:'text/plain'});
+    // Chrome na Androidzie sprawdza też końcówkę nazwy — .json odrzuca, .txt przepuszcza
+    var d=kopiaDane(),file=new File([d.json],d.name.replace(/\.json$/,'.txt'),{type:'text/plain'});
     if(!navigator.share||!(navigator.canShare&&navigator.canShare({files:[file]}))){pobierzKopie();return;}
-    navigator.share({files:[file],title:d.name}).then(function(){kopiaOk(d,'udostępniono '+d.name);})
+    navigator.share({files:[file],title:d.name}).then(function(){kopiaOk(d,'udostępniono '+file.name);})
       .catch(function(e){if(e&&e.name==='AbortError')kopiaBlad('Anulowano — kopia nie została zapisana.');else{kopiaBlad('Udostępnianie nie zadziałało ('+(e&&e.name||e)+'), pobieram plik…');pobierzKopie();}});
   }catch(e){kopiaBlad('Błąd: '+e.message+' — pobieram plik…');pobierzKopie();}
 }
