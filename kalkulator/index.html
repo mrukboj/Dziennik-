@@ -222,7 +222,7 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
       <div class="sbox"><div class="slabel">Urlop</div><div class="sval" id="sv-urlop" style="color:var(--accent)">0 zł</div></div>
       <div class="sbox"><div class="slabel">Dodatki / Bonusy</div><div class="sval" id="sv-dodatki" style="color:var(--purple)">0 zł</div></div>
     </div>
-    <div class="stitle">Wydajność miesiąca</div>
+    <div class="stitle" id="wyd-title">Wydajność miesiąca</div>
     <div class="wyd-box" id="wyd-dash"></div>
     <div class="stitle">Rozliczenie z kwitków</div>
     <div id="kw-area"></div>
@@ -240,6 +240,7 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
             <option value="A">Akord (A)</option>
             <option value="G">Godzinówka (G)</option>
             <option value="URL">Urlop (URL)</option>
+            <option value="SW">Siła wyższa (50%)</option>
             <option value="BON">Bonus / Premia</option>
           </select>
         </div>
@@ -292,7 +293,7 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
         <div>
           <div style="font-size:10px;color:var(--muted);font-family:var(--mono)">BRUTTO</div>
           <div class="rbrt" id="rBrt">0,00 zł</div>
-          <div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:6px">NETTO (~73%)</div>
+          <div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:6px" id="rNetL">NETTO (~73%)</div>
           <div class="rnet" id="rNet">0,00 zł</div>
         </div>
         <div class="rbrk" id="rBrk"></div>
@@ -334,13 +335,27 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
       <div class="sgrid">
         <div class="fg"><label>Godzinowa</label><input type="number" id="stG" step="0.01"></div>
         <div class="fg"><label>Urlopowa</label><input type="number" id="stURL" step="0.01"></div>
-        <div class="fg"><label>Nocna</label><input type="number" id="stN" step="0.01"></div>
+        <div class="fg"><label>Nocna (gdy brak płacy min.)</label><input type="number" id="stN" step="0.01"></div>
         <div class="fg"><label>Sobotni</label><input type="number" id="stS" step="1"></div>
         <div class="fg"><label>Maszyna PEX (zł/h)</label><input type="number" id="stPEX" step="0.01"></div>
         <div class="fg"><label>Tool Factory (zł/h)</label><input type="number" id="stTF" step="0.01"></div>
       </div>
     </div>
     <button class="bsub" onclick="saveSett()">ZAPISZ USTAWIENIA</button>
+    <div class="spanel" style="margin-top:14px">
+      <div class="stitle">Płaca minimalna (dodatek nocny)</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px;">Dodatek nocny = płaca minimalna / (dni pracujące × 8 h) × 20%. Na nowy rok dopisz kwotę z rozporządzenia.</div>
+      <div id="pm-lista"></div>
+      <div id="pm-info" style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-top:6px"></div>
+    </div>
+    <div class="spanel" style="margin-top:14px">
+      <div class="stitle">Kopia zapasowa</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:8px;">Dane są tylko w tej przeglądarce. Zapisuj kopię co jakiś czas, np. na Dysk.</div>
+      <button class="kw-btn" id="bExport">💾 EKSPORTUJ KOPIĘ</button>
+      <button class="kw-btn" id="bImport" style="border-color:var(--yellow);color:var(--yellow)">📂 WCZYTAJ KOPIĘ</button>
+      <input type="file" id="fImport" accept=".json,application/json" style="display:none">
+      <div id="kopia-info" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
+    </div>
     <div class="spanel" style="margin-top:14px">
       <div class="stitle">Katalog produktów</div>
       <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px;">Klucz = numer produktu wyciągnięty z nazwy. Zmiana stawki zapisuje się z dzisiejszą datą, stare wpisy zostają bez zmian.</div>
@@ -380,11 +395,12 @@ function curProg(){return getMiesiac(curM()).activeProg||S.settings.progi[S.sett
 function setActiveProg(id){getMiesiac(curM()).activeProg=id;persist();renderDash();}
 function getProgi(){return S.settings.progi||[];}
 function getProgById(id){return getProgi().find(function(p){return p.id===id;})||getProgi()[getProgi().length-1];}
-function nettoWsp(p){return(p&&p.brutto>0)?p.netto/p.brutto:NETTO;}
+function nettoWsp(p){var np=nettoZPaska();if(np)return np.w;return(p&&p.brutto>0)?p.netto/p.brutto:NETTO;}
 // Netto liczone z faktycznego brutto, niezależnie od wybranego celu:
 // progi (brutto -> netto) tworzą tabelę, między nimi liniowo; poniżej pierwszego progu jego współczynnik,
 // powyżej ostatniego przyrost jak między dwoma ostatnimi progami.
 function nettoZBrutto(brt){
+  var np=nettoZPaska();if(np)return brt*np.w;
   var pts=getProgi().filter(function(p){return p.brutto>0&&p.netto>0;}).map(function(p){return[p.brutto,p.netto];})
     .sort(function(a,b){return a[0]-b[0];});
   if(!pts.length)return brt*NETTO;
@@ -409,7 +425,7 @@ function parseH(s){
 function fmt(n){return(Math.round(n*100)/100).toFixed(2).replace('.',',');}
 // kwota pozycji jak na wykazie: do 3 miejsc po przecinku, bez zaokrąglania do groszy
 function fmt3(n){var r=Math.round(n*1000)/1000;return(Math.abs(r*100-Math.round(r*100))<1e-6?r.toFixed(2):r.toFixed(3)).replace('.',',');}
-function bruttoSum(m){return getMiesiac(m||curM()).wpisy.reduce(function(a,w){return a+(w.total||0);},0);}
+function bruttoSum(m){m=m||curM();return getMiesiac(m).wpisy.reduce(function(a,w){return a+(m>=LIVE_OD?liczWpis(w,m).total:(w.total||0));},0);}
 function dniP(m){return getMiesiac(m||curM()).wpisy.filter(function(w){return w.typ!=='BON';}).length;}
 function dniPoz(){return Math.max(0,getMiesiac(curM()).dni-dniP());}
 function monthLabel(m){if(!m)return'—';return new Date(m+'-01').toLocaleDateString('pl-PL',{month:'long',year:'numeric'}).toUpperCase();}
@@ -540,41 +556,6 @@ function loadState(){
   }catch(e){}
 }
 
-// ── KWIECIEŃ ──
-var KR=[
-  {data:'2026-04-01',uruch:30, akord:374.40,  przP:0.5,  przA:0,dodN:0,dodS:0},
-  {data:'2026-04-02',uruch:60, akord:338.656, przP:0.5,  przA:0,dodN:0,dodS:0},
-  {data:'2026-04-03',uruch:120,akord:286.402, przP:0.5,  przA:0,dodN:0,dodS:0},
-  {data:'2026-04-04',uruch:0,  akord:285.849, przP:0.5,  przA:0,dodN:0,dodS:1},
-  {data:'2026-04-07',uruch:30, akord:344.88,  przP:0.5,  przA:0,dodN:0,dodS:0},
-  {data:'2026-04-08',uruch:0,  akord:355.50,  przP:0.5,  przA:0,dodN:0,dodS:0},
-  {data:'2026-04-09',uruch:0,  akord:410.382, przP:1.0,  przA:0,dodN:0,dodS:0},
-  {data:'2026-04-10',uruch:60, akord:412.392, przP:0.5,  przA:0,dodN:0,dodS:0},
-  {data:'2026-04-11',uruch:0,  akord:268.00,  przP:0.5,  przA:0,dodN:1,dodS:1},
-  {data:'2026-04-13',uruch:60, akord:190.00,  przP:3.667,przA:0,dodN:0,dodS:0},
-  {data:'2026-04-14',uruch:0,  akord:447.96,  przP:2.667,przA:0,dodN:0,dodS:0},
-  {data:'2026-04-15',uruch:60, akord:312.00,  przP:2.667,przA:0,dodN:0,dodS:0},
-  {data:'2026-04-16',uruch:0,  akord:301.686, przP:2.667,przA:0,dodN:0,dodS:0},
-  {data:'2026-04-17',uruch:0,  akord:260.00,  przP:4.168,przA:0,dodN:0,dodS:0},
-  {data:'2026-04-20',uruch:0,  akord:424.00,  przP:0.5,  przA:0,dodN:0,dodS:0}
-];
-function hStr(h){var hh=Math.floor(h),mm=Math.round((h-hh)*60);return hh+':'+(mm<10?'0':'')+mm;}
-function buildKwiecien(){
-  var stG=21.10,stN=5.72,stS=200;
-  return KR.map(function(k,i){
-    var lines=[],total=0;
-    if(k.akord>0){lines.push('Akord: '+fmt(k.akord)+' zł');total+=k.akord;}
-    if(k.uruch>0){lines.push('Uruchomienie: '+fmt(k.uruch)+' zł');total+=k.uruch;}
-    if(k.przP>0){var v=k.przP*stG;lines.push('Przerwa: '+fmt(v)+' zł');total+=v;}
-    if(k.przA>0){var v=k.przA*stG;lines.push('Awaria: '+fmt(v)+' zł');total+=v;}
-    if(k.dodN>0){var v=k.dodN*stN;lines.push('Nocny: '+fmt(v)+' zł');total+=v;}
-    if(k.dodS===1){lines.push('Sobota: '+fmt(stS)+' zł');total+=stS;}
-    return{id:1743000000000+i*1000,data:k.data,typ:'A',czas:'8:00',
-      przP:hStr(k.przP),przA:hStr(k.przA),dodN:hStr(k.dodN),dodS:String(k.dodS),
-      uruch:k.uruch,pozycje:[{opis:'Akord',stawka:String(k.akord),ilosc:'1',norma:'',czas:''}],
-      total:Math.round(total*1000)/1000,breakdown:lines,awDesc:'',bonKwota:0,bonOpis:''};
-  });
-}
 
 // ── MONTH NAV ──
 function prevMonth(){var d=new Date(curM()+'-01');d.setMonth(d.getMonth()-1);S.currentMonth=d.toISOString().slice(0,7);persist();renderDash();updateBadge();}
@@ -626,7 +607,7 @@ function renderDash(){
   sel.textContent=fmt(sr)+' zł';sel.className='sval '+(sr>=(dB||0)?'good':'warn');
 
   // rozbicie zarobków
-  var stG=S.settings.stawki.godzinowa,stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota,stURL=S.settings.stawki.urlopowa;
+  var stG=S.settings.stawki.godzinowa,stN=nocnaMies(m),stS=S.settings.stawki.sobota,stURL=S.settings.stawki.urlopowa;
   var sumAkord=0,sumPrzestoje=0,sumUrlop=0,sumDodatki=0;
   getMiesiac(m).wpisy.forEach(function(w){
     if(w.typ==='A'){
@@ -638,8 +619,8 @@ function renderDash(){
       });
     } else if(w.typ==='G'){
       sumPrzestoje+=(parseH(w.czas)||0)*stG;
-    } else if(w.typ==='URL'){
-      sumUrlop+=w.total||0;
+    } else if(w.typ==='URL'||w.typ==='SW'){
+      sumUrlop+=m>=LIVE_OD?liczWpis(w,m).total-(parseH(w.dodN)||0)*stN-(parseInt(w.dodS)===1?stS:0):(w.total||0);
     } else if(w.typ==='BON'){
       sumDodatki+=w.bonKwota||0;
     }
@@ -652,6 +633,9 @@ function renderDash(){
   document.getElementById('sv-dodatki').textContent=fmt(sumDodatki)+' zł';
 
   renderWydBox(document.getElementById('wyd-dash'),m);
+  var bezWyd=calcWydMiesiaca(m)===null;
+  document.getElementById('wyd-dash').style.display=bezWyd?'none':'';document.getElementById('wyd-title').style.display=bezWyd?'none':'';
+  document.querySelector('.dban').style.display=poz>0?'':'none';
   renderKwitki();
 }
 
@@ -666,6 +650,7 @@ function initForm(wpis){
     document.getElementById('fDodS').value=wpis.dodS||'0';
     document.getElementById('fBonKwota').value=wpis.bonKwota||'';
     document.getElementById('fBonOpis').value=wpis.bonOpis||'';
+    document.getElementById('fStG').value=wpis.stG||'';document.getElementById('fStURL').value=wpis.stU||'';
     fPoz=wpis.pozycje&&wpis.pozycje.length>0?JSON.parse(JSON.stringify(wpis.pozycje)):[{opis:'',stawka:'',ilosc:'',norma:'',czas:'',gniazda:'',przP:'',przA:'',uruch:0,awDesc:''}];
   } else {
     var today=new Date().toISOString().split('T')[0],m=curM();
@@ -686,7 +671,7 @@ function refreshTyp(){
   var t=document.getElementById('fTyp').value;
   document.getElementById('sA').style.display=t==='A'?'':'none';
   document.getElementById('sG').style.display=t==='G'?'':'none';
-  document.getElementById('sURL').style.display=t==='URL'?'':'none';
+  document.getElementById('sURL').style.display=(t==='URL'||t==='SW')?'':'none';
   document.getElementById('sBON').style.display=t==='BON'?'':'none';
   document.getElementById('sDodatki').style.display=t==='BON'?'none':'';
 }
@@ -855,48 +840,45 @@ function mkF(label,val,type,ph,i,field,extra){
 }
 
 
-function calcDay(){
-  var typ=document.getElementById('fTyp').value;
-  var czas=parseH(document.getElementById('fCzas').value);
-  var dodN=parseH(document.getElementById('fDodN').value);
-  var dodS=parseInt(document.getElementById('fDodS').value)||0;
-  // stawka z pola godzinówki tylko dla dnia typu G — dla akordu przerwy/awarie zawsze po stawce z ustawień
-  var stG=(typ==='G'?parseFloat(document.getElementById('fStG').value):0)||S.settings.stawki.godzinowa;
-  var stU=(typ==='URL'?parseFloat(document.getElementById('fStURL').value):0)||S.settings.stawki.urlopowa;
-  var stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota;
+// jedno miejsce liczenia dnia — używane przy zapisie i do przeliczania na bieżąco
+function liczWpis(w,m){
+  var typ=w.typ||'A',czas=parseH(w.czas),dodN=parseH(w.dodN),dodS=parseInt(w.dodS)||0;
+  var st=stawkiMies(m||String(w.data||'').slice(0,7));
+  var stG=(typ==='G'?parseFloat(w.stG):0)||st.g,stU=((typ==='URL'||typ==='SW')?parseFloat(w.stU):0)||st.u;
   var total=0,lines=[];
   if(typ==='A'){
-    fPoz.forEach(function(p){
-      var akord=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0);
-      var uruch=parseFloat(p.uruch)||0;
-      var przP=parseH(p.przP)||0;
-      var przA=parseH(p.przA)||0;
-      var pozName=p.opis||'Pozycja';
+    (w.pozycje||[]).forEach(function(p){
+      var akord=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0),uruch=parseFloat(p.uruch)||0;
+      var przP=parseH(p.przP)||0,przA=parseH(p.przA)||0,pozName=p.opis||'Pozycja';
       if(akord>0){lines.push(pozName+': '+fmt3(akord)+' zł');total+=akord;}
       if(uruch>0){lines.push('  Uruchomienie: '+fmt(uruch)+' zł');total+=uruch;}
-      if(przP>0){var v=przP*stG;lines.push('  Przerwa płatna: '+fmt(v)+' zł');total+=v;}
-      if(przA>0){var v=przA*stG;lines.push('  Awaria płatna: '+fmt(v)+' zł');total+=v;}
+      if(przP>0){var v=przP*st.g;lines.push('  Przerwa płatna: '+fmt(v)+' zł');total+=v;}
+      if(przA>0){var v=przA*st.g;lines.push('  Awaria płatna: '+fmt(v)+' zł');total+=v;}
     });
-  } else if(typ==='G'){
-    var v=czas*stG;lines.push('Godzinówka: '+fmt(v)+' zł');total+=v;
-  } else if(typ==='URL'){
-    var v=czas*stU;lines.push('Urlop: '+fmt(v)+' zł');total+=v;
-  } else if(typ==='BON'){
-    var v=parseFloat(document.getElementById('fBonKwota').value)||0;
-    var opis=document.getElementById('fBonOpis').value.trim()||'Bonus';
-    if(v>0){lines.push(opis+': '+fmt(v)+' zł');total+=v;}
-  }
+  } else if(typ==='G'){var v=czas*stG;lines.push('Godzinówka: '+fmt(v)+' zł');total+=v;}
+  else if(typ==='URL'){var v=czas*stU;lines.push('Urlop: '+fmt(v)+' zł');total+=v;}
+  else if(typ==='SW'){var v=czas*stU*0.5;lines.push('Siła wyższa 50%: '+fmt(v)+' zł');total+=v;}
+  else if(typ==='BON'){var v=parseFloat(w.bonKwota)||0;if(v>0){lines.push((w.bonOpis||'Bonus')+': '+fmt(v)+' zł');total+=v;}}
   if(typ!=='BON'){
-    if(dodN>0){var v=dodN*stN;lines.push('Nocny: '+fmt(v)+' zł');total+=v;}
-    if(dodS===1){lines.push('Sobota: '+fmt(stS)+' zł');total+=stS;}
+    if(dodN>0){var v=dodN*st.n;lines.push('Nocny: '+fmt(v)+' zł ('+stTxt(st.n)+'/h)');total+=v;}
+    if(dodS===1){lines.push('Sobota: '+fmt(st.s)+' zł');total+=st.s;}
   }
   return{total:total,lines:lines};
 }
+function formWpis(){
+  return{typ:document.getElementById('fTyp').value,data:document.getElementById('fData').value,
+    czas:document.getElementById('fCzas').value,dodN:document.getElementById('fDodN').value,dodS:document.getElementById('fDodS').value,
+    pozycje:fPoz,stG:parseFloat(document.getElementById('fStG').value)||'',stU:parseFloat(document.getElementById('fStURL').value)||'',
+    bonKwota:parseFloat(document.getElementById('fBonKwota').value)||0,bonOpis:document.getElementById('fBonOpis').value.trim()};
+}
+function calcDay(){var w=formWpis();return liczWpis(w,(w.data||curM()).slice(0,7));}
 
 function updatePrev(){
   var r=calcDay();
   document.getElementById('rBrt').textContent=fmt(r.total)+' zł';
-  document.getElementById('rNet').textContent=fmt(r.total*NETTO)+' zł';
+  var np=nettoZPaska(),wn=np?np.w:NETTO;
+  document.getElementById('rNet').textContent=fmt(r.total*wn)+' zł';
+  document.getElementById('rNetL').textContent='NETTO (~'+Math.round(wn*100)+'%'+(np?' z paska':'')+')';
   document.getElementById('rBrk').innerHTML=r.lines.join('<br>');
   // podgląd wydajności — czas per pozycja
   var totalN=0,totalSzt=0,hasWyd=false;
@@ -930,6 +912,7 @@ function saveWpis(){
     dodN:document.getElementById('fDodN').value,
     dodS:document.getElementById('fDodS').value,
     pozycje:JSON.parse(JSON.stringify(fPoz)),
+    stG:parseFloat(document.getElementById('fStG').value)||'',stU:parseFloat(document.getElementById('fStURL').value)||'',
     total:r.total,breakdown:r.lines,
     bonKwota:parseFloat(document.getElementById('fBonKwota').value)||0,
     bonOpis:document.getElementById('fBonOpis').value
@@ -951,7 +934,7 @@ function renderHist(){
   if(!months.length){list.innerHTML='<div class="empty">Brak wpisów</div>';return;}
   months.forEach(function(m){
     var mData=S.miesiac[m],wpisy=mData.wpisy.slice().reverse();
-    var totalBrt=mData.wpisy.reduce(function(a,w){return a+(w.total||0);},0);
+    var totalBrt=bruttoSum(m);
     var totalNet=nettoZBrutto(totalBrt);
     var wydAvg=calcWydMiesiaca(m),isCur=m===curM();
     var block=document.createElement('div');block.className='month-block';
@@ -988,7 +971,7 @@ function renderHist(){
       if(w.awDesc)info.innerHTML+='<div style="font-family:var(--mono);font-size:10px;color:var(--yellow);margin-top:2px">⚠ '+w.awDesc.slice(0,60)+(w.awDesc.length>60?'…':'')+'</div>';
       var rgt=document.createElement('div');rgt.style.cssText='display:flex;align-items:center;gap:5px;flex-shrink:0;';
       var amt=document.createElement('div');
-      amt.innerHTML='<div class="htotal">'+fmt(w.total)+' zł</div><div class="hnetto">'+fmt(w.total*NETTO)+' netto</div>';
+      var wt=m>=LIVE_OD?liczWpis(w,m).total:w.total,np=nettoZPaska();amt.innerHTML='<div class="htotal">'+fmt(wt)+' zł</div><div class="hnetto">'+fmt(wt*(np?np.w:NETTO))+' netto</div>';
       var bE=document.createElement('button');bE.className='bact e';bE.textContent='✏️';
       var bD=document.createElement('button');bD.className='bact d';bD.textContent='🗑';
       var det=document.createElement('div');det.className='hdet';det.style.display='none';det.textContent=detLines;
@@ -1208,9 +1191,93 @@ function renderKatalog(){
   });
 }
 
+// ── STAWKI MIESIĄCA ──
+// od LIVE_OD wpisy przeliczane są na bieżąco z aktualnych stawek; starsze miesiące zostają z kwotami z zapisu
+// (stawka godzinowa 22,10 obowiązuje od sierpnia 2026, wcześniej była inna)
+var LIVE_OD='2026-08';
+var PLACA_MIN={'2025':4666,'2026':4806,'2027':4950};
+function placaMin(y){var pm=S.settings.placaMin||{};return pm[y]||PLACA_MIN[y]||null;}
+// dodatek nocny: 20% stawki godzinowej z płacy minimalnej = płaca min. / godziny pracy w miesiącu × 20%
+function nocnaMies(m){
+  var pm=placaMin(String(m).slice(0,4)),h=(getMiesiac(m).dni||0)*8;
+  if(!pm||!h)return S.settings.stawki.nocna;
+  return Math.round(pm/h*0.2*100)/100;
+}
+function stawkiMies(m){var st=S.settings.stawki;return{g:st.godzinowa,u:st.urlopowa,n:nocnaMies(m),s:st.sobota};}
+// uzupełnij stawki godzinówki/urlopu w starych wpisach (z kwoty, którą wtedy policzono), żeby przeliczanie ich nie zmieniło
+function uzupelnijStawki(){
+  Object.keys(S.miesiac).forEach(function(m){(S.miesiac[m].wpisy||[]).forEach(function(w){
+    if((w.typ==='G'&&!w.stG)||(w.typ==='URL'&&!w.stU)){
+      var h=parseH(w.czas);if(!h)return;
+      var st=S.settings.stawki,dod=(parseH(w.dodN)||0)*(st.nocna||0)+(parseInt(w.dodS)===1?st.sobota:0);
+      var r=Math.round(((w.total||0)-dod)/h*100)/100;
+      if(r>0){if(w.typ==='G')w.stG=r;else w.stU=r;}
+    }
+  });});
+}
+function przeliczWszystko(){
+  Object.keys(S.miesiac).forEach(function(m){if(m<LIVE_OD)return;(S.miesiac[m].wpisy||[]).forEach(function(w){
+    var r=liczWpis(w,m);w.total=r.total;w.breakdown=r.lines;
+  });});
+}
+// współczynnik netto z ostatniego wpisanego paska (do wypłaty / brutto z paska)
+function nettoZPaska(){
+  var ks=S.kwitki||{},ms=Object.keys(ks).sort().reverse();
+  for(var i=0;i<ms.length;i++){var k=ks[ms[i]];
+    if(typeof k.wypl==='number'&&typeof k.zas==='number'&&typeof k.akd==='number'){
+      var b=k.zas+k.akd+kwN(k.sila)+kwN(k.noc)+kwN(k.inne);if(b>0)return{w:k.wypl/b,m:ms[i]};}}
+  return null;
+}
+
+// ── PŁACA MINIMALNA ──
+function renderPlacaMin(){
+  var el=document.getElementById('pm-lista');if(!el)return;
+  var pm=Object.assign({},PLACA_MIN,S.settings.placaMin||{}),ys=Object.keys(pm).sort();
+  var next=String(+ys[ys.length-1]+1);
+  el.innerHTML='<div class="kw-grid">'+ys.concat([next]).map(function(y){
+    return'<label class="kw-f"><span>'+y+'</span><input class="pin" type="text" inputmode="decimal" data-y="'+y+'" value="'+(pm[y]?fmt(pm[y]):'')+'" placeholder="—"></label>';}).join('')+'</div>';
+  el.querySelectorAll('input').forEach(function(inp){inp.addEventListener('change',function(){
+    if(!S.settings.placaMin)S.settings.placaMin={};var v=wyNum(inp.value),y=inp.getAttribute('data-y');
+    if(v)S.settings.placaMin[y]=v;else delete S.settings.placaMin[y];
+    persist();renderPlacaMin();renderDash();});});
+  var m=curM();document.getElementById('pm-info').textContent='Nocna w '+monthLabel(m)+': '+stTxt(nocnaMies(m))+' zł/h ('+((getMiesiac(m).dni||0)*8)+' h)';
+}
+// ── KOPIA ZAPASOWA ──
+function kopiaInfo(){
+  var el=document.getElementById('kopia-info');if(!el)return;
+  var d=S.ostatniaKopia;el.textContent=d?'Ostatnia kopia: '+dPL(d):'Nie zrobiono jeszcze kopii.';
+  el.style.color=!d||(Date.now()-new Date(d).getTime())>30*864e5?'var(--yellow)':'var(--muted)';
+}
+function eksportuj(){
+  S.ostatniaKopia=new Date().toISOString().slice(0,10);persist();
+  var json=JSON.stringify(S),name='akord-kopia-'+S.ostatniaKopia+'.json';
+  var blob=new Blob([json],{type:'application/json'});
+  try{
+    var file=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){});kopiaInfo();return;}
+  }catch(e){}
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);kopiaInfo();
+}
+function wczytaj(file){
+  var rd=new FileReader();
+  rd.onload=function(){
+    var el=document.getElementById('kopia-info');
+    try{
+      var d=JSON.parse(rd.result);
+      if(!d||!d.miesiac||!d.settings)throw new Error('to nie jest kopia kalkulatora');
+      var n=Object.keys(d.miesiac).reduce(function(a,m){return a+((d.miesiac[m].wpisy||[]).length);},0);
+      el.innerHTML='Kopia: '+Object.keys(d.miesiac).length+' mies., '+n+' wpisów. <button class="kw-btn" id="bImpOk" style="border-color:var(--red);color:var(--red)">ZASTĄP OBECNE DANE</button>';
+      document.getElementById('bImpOk').addEventListener('click',function(){
+        localStorage.setItem('akord4',JSON.stringify(d));location.reload();});
+    }catch(e){el.textContent='Nie da się wczytać: '+e.message;el.style.color='var(--red)';}
+  };
+  rd.readAsText(file);
+}
+
 // ── KWITKI: wykaz akordu + pasek wypłaty ──
 function rozbicie(m){
-  var stG=S.settings.stawki.godzinowa,stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota;
+  var stG=S.settings.stawki.godzinowa,stN=nocnaMies(m),stS=S.settings.stawki.sobota;
   var r={akord:0,przestoje:0,urlop:0,nocki:0,soboty:0,bon:0,nockiH:0,sobotyN:0};
   getMiesiac(m).wpisy.forEach(function(w){
     if(w.typ==='A'){
@@ -1219,7 +1286,7 @@ function rozbicie(m){
         r.przestoje+=((parseH(p.przP)||0)+(parseH(p.przA)||0))*stG;
       });
     } else if(w.typ==='G'){r.przestoje+=(parseH(w.czas)||0)*stG;}
-    else if(w.typ==='URL'){r.urlop+=w.total||0;}
+    else if(w.typ==='URL'||w.typ==='SW'){var lt=liczWpis(w,m).total;r.urlop+=lt-(parseH(w.dodN)||0)*stN-(parseInt(w.dodS)===1?stS:0);}
     else if(w.typ==='BON'){r.bon+=w.bonKwota||0;}
     if(w.typ!=='BON'){
       var n=parseH(w.dodN)||0;r.nockiH+=n;r.nocki+=n*stN;
@@ -1247,7 +1314,7 @@ function kwH(v){
 // wartości domyślne, gdy pole puste: godziny = dni pracujące × 8, nieobecności = wpisy urlopowe, czas akordu = suma meldunków
 function kwAuto(m,k){
   var a={godz:(getMiesiac(m).dni||0)*8,nieob:0,czasAk:null};
-  getMiesiac(m).wpisy.forEach(function(w){if(w.typ==='URL')a.nieob+=parseH(w.czas)||8;});
+  getMiesiac(m).wpisy.forEach(function(w){if(w.typ==='URL'||w.typ==='SW')a.nieob+=parseH(w.czas)||8;});
   if(k.meld&&k.meld.length)a.czasAk=k.meld.reduce(function(x,r){return x+r.h;},0);
   return a;
 }
@@ -1268,8 +1335,10 @@ function renderKwitki(){
     res.push('Akord: wykaz <b>'+fmt(k.suma)+'</b> · moje '+fmt(r.akord)+' → <b style="color:'+(Math.abs(dA)<20?'var(--green)':'var(--yellow)')+'">'+kwSign(dA)+'</b>');
   }
   if(typeof k.zas==='number'&&typeof k.akd==='number'){
-    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.noc)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr);
-    res.push('Brutto z paska <b>'+fmt(brt)+'</b> · kalkulator'+(kwN(k.wg)||kwN(k.wyr)?' + WG + wyróżn.':'')+' '+fmt(kb)+' → <b>'+kwSign(brt-kb)+'</b>');
+    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.noc)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr),firm=false;
+    var czA0=kwVal(k,auto,'czasAk'),godz0=kwVal(k,auto,'godz');
+    if(czA0!==null&&czA0!==undefined&&godz0){firm=true;kb=r.akord+Math.round(godz0-kwVal(k,auto,'nieob')-czA0)*stG+r.nocki+r.soboty+r.urlop+r.bon+kwN(k.wg)+kwN(k.wyr);}
+    res.push('Brutto z paska <b>'+fmt(brt)+'</b> · '+(firm?'wyliczone jak w firmie':'kalkulator'+(kwN(k.wg)||kwN(k.wyr)?' + WG + wyróżn.':''))+' '+fmt(kb)+' → <b style="color:'+(Math.abs(brt-kb)<=20?'var(--green)':'var(--red)')+'">'+kwSign(brt-kb)+'</b>');
     if(typeof k.suma==='number'){
       // tak liczy firma: cały czas obecności poza akordem × stawka godzinowa (zaokrąglony do pełnych godzin)
       var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr),noc=kwN(k.noc);
@@ -1289,7 +1358,7 @@ function renderKwitki(){
           if(r.soboty>0&&Math.abs(-d-r.soboty)<=Math.max(20,r.soboty*0.15))hint.push('soboty ('+fmt(r.soboty)+')');
           if(r.nocki>0&&r.soboty>0&&Math.abs(-d-r.nocki-r.soboty)<=30)hint.push('nocki + soboty');
           if(hint.length)res.push('<b style="color:var(--red)">Brakuje: '+hint.join(', ')+'</b>');
-          else if(r.nocki>0&&-d<r.nocki)res.push('<b style="color:var(--red)">≈ '+kwHM(-d/S.settings.stawki.nocna)+' h nocnych z '+kwHM(r.nockiH)+'</b>');
+          else if(r.nocki>0&&-d<r.nocki)res.push('<b style="color:var(--red)">≈ '+kwHM(-d/nocnaMies(m))+' h nocnych z '+kwHM(r.nockiH)+'</b>');
         }
       } else res.push('Wklej wykaz poniżej albo wpisz czas zameldowany, żeby policzyć godziny poza akordem.');
       if(kwN(k.sila))res.push('Siła wyższa/urlop na pasku: '+fmt(k.sila)+' · u Ciebie '+fmt(r.urlop));
@@ -1491,7 +1560,7 @@ function fillSett(){
   document.getElementById('stS').value=S.settings.stawki.sobota;
   document.getElementById('stPEX').value=stMasz('PEX');
   document.getElementById('stTF').value=stMasz('TF');
-  renderProgiLista();renderKatalog();
+  renderProgiLista();renderKatalog();renderPlacaMin();kopiaInfo();
 }
 
 function saveSett(){
@@ -1531,10 +1600,12 @@ document.getElementById('bAddPoz').addEventListener('click',function(){
 // ── START ──
 loadState();
 if(!S.currentMonth)S.currentMonth=todayMonth();
-var apr=getMiesiac('2026-04');
-if(!apr.wpisy||!apr.wpisy.length){apr.wpisy=buildKwiecien();apr.dni=23;persist();}
 var napr=naprawPrzerwy();
 katBuild();
+uzupelnijStawki();przeliczWszystko();persist();
+document.getElementById('bExport').addEventListener('click',eksportuj);
+document.getElementById('bImport').addEventListener('click',function(){document.getElementById('fImport').click();});
+document.getElementById('fImport').addEventListener('change',function(e){if(e.target.files[0])wczytaj(e.target.files[0]);e.target.value='';});
 document.getElementById('katSzukaj').addEventListener('input',renderKatalog);
 renderDash();initForm();fillSett();
 if(napr)setTimeout(function(){alert('Poprawiono '+napr+' wpis(ów): przerwy/awarie były liczone po złej stawce.');},300);
