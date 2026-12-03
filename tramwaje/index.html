@@ -185,7 +185,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 b</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 c</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -544,7 +544,7 @@ function orderedFavs(){
   return [...state.favs].sort((a, b) => rank(a) - rank(b));
 }
 // ---------- pogoda na drogę do pracy i z powrotem (Open-Meteo, Gdańsk) ----------
-const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=54.36&longitude=18.64&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,dew_point_2m,relative_humidity_2m,soil_temperature_0cm,snowfall&timezone=Europe%2FWarsaw&past_days=1&forecast_days=4';
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=54.36&longitude=18.64&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m,relative_humidity_2m,soil_temperature_0cm,snowfall&timezone=Europe%2FWarsaw&past_days=1&forecast_days=4';
 const WX_CODES = {0:['☀️','pogodnie'],1:['🌤️','przeważnie pogodnie'],2:['⛅','zachmurzenie'],3:['☁️','pochmurno'],45:['🌫️','mgła'],48:['🌫️','szadź, mgła'],
   51:['🌦️','mżawka'],53:['🌦️','mżawka'],55:['🌧️','gęsta mżawka'],56:['🧊','marznąca mżawka'],57:['🧊','marznąca mżawka'],
   61:['🌧️','słaby deszcz'],63:['🌧️','deszcz'],65:['🌧️','ulewa'],66:['🧊','marznący deszcz'],67:['🧊','marznący deszcz'],
@@ -552,12 +552,12 @@ const WX_CODES = {0:['☀️','pogodnie'],1:['🌤️','przeważnie pogodnie'],2
   80:['🌦️','przelotny deszcz'],81:['🌧️','przelotne opady'],82:['⛈️','silne przelotne opady'],85:['🌨️','przelotny śnieg'],86:['❄️','silny przelotny śnieg'],
   95:['⛈️','burza'],96:['⛈️','burza z gradem'],99:['⛈️','burza z gradem']};
 // prognoza trzymana w pamięci telefonu i odświeżana co 30 min (oszczędza limit zapytań)
-{ const c = LS.get('kt_wx2', null); state.wx = c ? c.h : null; state.wxAt = c ? c.at : 0; }
+{ const c = LS.get('kt_wx3', null); state.wx = c ? c.h : null; state.wxAt = c ? c.at : 0; }
 async function loadWeather(){
   if(state.wx && Date.now() - state.wxAt < 30 * 60000) return;
   try{
     const d = await fetchJSON(WX_URL, 15000);
-    if(d && d.hourly){ state.wx = d.hourly; state.wxAt = Date.now(); LS.set('kt_wx2', {h: state.wx, at: state.wxAt}) }
+    if(d && d.hourly){ state.wx = d.hourly; state.wxAt = Date.now(); LS.set('kt_wx3', {h: state.wx, at: state.wxAt}) }
   }catch(e){}
 }
 function wxAt(d){
@@ -571,9 +571,16 @@ function wxAt(d){
   let wet = 0, snow = 0;
   for(let j = Math.max(0, i - 12); j <= i; j++){ wet += g('precipitation', j) || 0; snow += g('snowfall', j) || 0 }
   return {t: g('temperature_2m'), f: g('apparent_temperature'), pp: g('precipitation_probability'), pr: g('precipitation'), c: g('weather_code'),
-    night, w: g('wind_speed_10m'), gust: g('wind_gusts_10m'), dew: g('dew_point_2m'), rh: g('relative_humidity_2m'), soil: g('soil_temperature_0cm'), wet, snow};
+    night, w: g('wind_speed_10m'), wd: g('wind_direction_10m'), gust: g('wind_gusts_10m'), dew: g('dew_point_2m'), rh: g('relative_humidity_2m'), soil: g('soil_temperature_0cm'), wet, snow};
 }
 // ocena śliskości: grunt bywa zimniejszy od powietrza, więc przy +1..+3° chodniki potrafią zamarzać
+// kierunek, z którego wieje (N, NE…) po polsku
+function windDir(d){
+  if(d == null) return '';
+  return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8]
+    .replace(/N/g, 'pn.').replace(/S/g, 'pd.').replace(/E/g, 'wsch.').replace(/W/g, 'zach.')
+    .replace('pn.wsch.', 'pn.-wsch.').replace('pn.zach.', 'pn.-zach.').replace('pd.wsch.', 'pd.-wsch.').replace('pd.zach.', 'pd.-zach.');
+}
 function slipRisk(x){
   const soil = x.soil ?? x.t;
   const freezing = soil <= 0.5 || x.t <= 0.5;
@@ -596,7 +603,7 @@ function wxCard(label, when){
   const bad = slip || x.pp >= 50 || x.t <= 0 || x.w >= 40 || (x.gust || 0) >= 60 || [56,57,66,67,75,82,86,95,96,99].includes(x.c);
   const extra = [`odcz. ${Math.round(x.f)}°`,
     x.pp >= 20 ? `opady ${x.pp}%${x.pr > 0 ? ' (' + x.pr.toFixed(1) + ' mm)' : ''}` : '',
-    x.w >= 20 || (x.gust || 0) >= 45 ? `wiatr ${Math.round(x.w)}${x.gust ? '–' + Math.round(x.gust) : ''} km/h` : '',
+    `wiatr ${windDir(x.wd)} ${Math.round(x.w)}${x.gust && x.gust - x.w >= 10 ? ', porywy ' + Math.round(x.gust) : ''} km/h`,
     x.soil != null && Math.abs(x.soil - x.t) >= 1.5 ? `grunt ${Math.round(x.soil)}°` : '',
     x.t <= 5 && x.rh != null ? `wilg. ${Math.round(x.rh)}%` : ''].filter(Boolean).join(' · ')
     + (slip ? `<span class="slip${slip.lvl > 1 ? ' hi' : ''}">⚠ ${slip.txt}</span>` : '');
