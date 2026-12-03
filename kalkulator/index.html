@@ -351,7 +351,8 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
     <div class="spanel" style="margin-top:14px">
       <div class="stitle">Kopia zapasowa</div>
       <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:8px;">Dane są tylko w tej przeglądarce. Zapisuj kopię co jakiś czas, np. na Dysk.</div>
-      <button class="kw-btn" id="bExport">💾 EKSPORTUJ KOPIĘ</button>
+      <button class="kw-btn" id="bExport">📤 UDOSTĘPNIJ (np. Dysk)</button>
+      <button class="kw-btn" id="bPobierz">💾 POBIERZ PLIK</button>
       <button class="kw-btn" id="bImport" style="border-color:var(--yellow);color:var(--yellow)">📂 WCZYTAJ KOPIĘ</button>
       <input type="file" id="fImport" accept=".json,application/json" style="display:none">
       <div id="kopia-info" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
@@ -1248,18 +1249,27 @@ function kopiaInfo(){
   var d=S.ostatniaKopia;el.textContent=d?'Ostatnia kopia: '+dPL(d):'Nie zrobiono jeszcze kopii.';
   el.style.color=!d||(Date.now()-new Date(d).getTime())>30*864e5?'var(--yellow)':'var(--muted)';
 }
+function kopiaDane(){
+  var dzis=new Date().toISOString().slice(0,10);
+  return{dzis:dzis,name:'akord-kopia-'+dzis+'.json',json:JSON.stringify(Object.assign({},S,{ostatniaKopia:dzis}))};
+}
+function kopiaOk(d,gdzie){S.ostatniaKopia=d.dzis;persist();kopiaInfo();var el=document.getElementById('kopia-info');el.textContent+=' — '+gdzie;}
+function kopiaBlad(msg){var el=document.getElementById('kopia-info');el.textContent=msg;el.style.color='var(--red)';}
+// udostępnianie: Android przepuszcza tylko niektóre typy plików, więc kopia idzie jako text/plain z końcówką .json
 function eksportuj(){
-  var dzis=new Date().toISOString().slice(0,10),json=JSON.stringify(Object.assign({},S,{ostatniaKopia:dzis})),name='akord-kopia-'+dzis+'.json';
-  var zapisano=function(gdzie){S.ostatniaKopia=dzis;persist();kopiaInfo();var el=document.getElementById('kopia-info');el.textContent+=' — '+gdzie;};
-  var blob=new Blob([json],{type:'application/json'});
   try{
-    var file=new File([blob],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:name}).then(function(){zapisano('udostępniono plik '+name);})
-        .catch(function(){document.getElementById('kopia-info').textContent='Anulowano — kopia nie została zapisana.';});return;}
-  }catch(e){}
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);zapisano('plik '+name+' w folderze Pobrane');
+    var d=kopiaDane(),file=new File([d.json],d.name,{type:'text/plain'});
+    if(!navigator.share||!(navigator.canShare&&navigator.canShare({files:[file]}))){pobierzKopie();return;}
+    navigator.share({files:[file],title:d.name}).then(function(){kopiaOk(d,'udostępniono '+d.name);})
+      .catch(function(e){if(e&&e.name==='AbortError')kopiaBlad('Anulowano — kopia nie została zapisana.');else{kopiaBlad('Udostępnianie nie zadziałało ('+(e&&e.name||e)+'), pobieram plik…');pobierzKopie();}});
+  }catch(e){kopiaBlad('Błąd: '+e.message+' — pobieram plik…');pobierzKopie();}
+}
+function pobierzKopie(){
+  try{
+    var d=kopiaDane(),url='data:application/json;charset=utf-8,'+encodeURIComponent(d.json);
+    var a=document.createElement('a');a.href=url;a.download=d.name;a.style.display='none';document.body.appendChild(a);a.click();
+    setTimeout(function(){a.remove();},1000);kopiaOk(d,'plik '+d.name+' w folderze Pobrane');
+  }catch(e){kopiaBlad('Nie udało się pobrać: '+e.message);}
 }
 function wczytaj(file){
   var rd=new FileReader();
@@ -1602,10 +1612,11 @@ document.getElementById('bAddPoz').addEventListener('click',function(){
 // ── START ──
 loadState();
 if(!S.currentMonth)S.currentMonth=todayMonth();
-var napr=naprawPrzerwy();
-katBuild();
-uzupelnijStawki();przeliczWszystko();persist();
+var napr=0;try{napr=naprawPrzerwy();}catch(e){console.error(e);}
+try{katBuild();}catch(e){console.error(e);}
+try{uzupelnijStawki();przeliczWszystko();persist();}catch(e){console.error(e);setTimeout(function(){alert('Błąd przeliczania: '+e.message);},500);}
 document.getElementById('bExport').addEventListener('click',eksportuj);
+document.getElementById('bPobierz').addEventListener('click',pobierzKopie);
 document.getElementById('bImport').addEventListener('click',function(){document.getElementById('fImport').click();});
 document.getElementById('fImport').addEventListener('change',function(e){if(e.target.files[0])wczytaj(e.target.files[0]);e.target.value='';});
 document.getElementById('katSzukaj').addEventListener('input',renderKatalog);
