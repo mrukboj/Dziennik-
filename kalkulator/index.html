@@ -149,6 +149,17 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 .kw-tab td,.kw-tab th{padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;}
 .kw-tab th{color:var(--muted);font-weight:400;}
 .kw-tab td:first-child,.kw-tab th:first-child{text-align:left;}
+/* katalog produktów */
+.kat-sug{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 8px;}
+.kat-chip{background:var(--bg);border:1px solid var(--green);color:var(--green);font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:12px;cursor:pointer;}
+.kat-chip.alt{border-color:var(--border);color:var(--muted);}
+.kat-info{font-family:var(--mono);font-size:10px;color:var(--muted);width:100%;}
+.kat-row{border-bottom:1px solid var(--border);padding:7px 0;}
+.kat-top{display:flex;gap:6px;align-items:center;}
+.kat-key{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:78px;}
+.kat-row .pin{min-width:0;width:0;flex:1;padding:5px 6px;}
+.kat-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.kat-sub select{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:10px;border-radius:5px;padding:2px;max-width:150px;}
 /* ustawienia */
 .spanel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -328,6 +339,12 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
       </div>
     </div>
     <button class="bsub" onclick="saveSett()">ZAPISZ USTAWIENIA</button>
+    <div class="spanel" style="margin-top:14px">
+      <div class="stitle">Katalog produktów</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px;">Klucz = numer produktu wyciągnięty z nazwy. Zmiana stawki zapisuje się z dzisiejszą datą, stare wpisy zostają bez zmian.</div>
+      <input class="pin" id="katSzukaj" placeholder="szukaj…" style="width:100%;box-sizing:border-box;margin-bottom:4px">
+      <div id="kat-lista"></div>
+    </div>
     <div class="spanel" style="margin-top:14px">
       <div class="stitle" style="color:var(--red)">Reset</div>
       <button class="bsub" style="background:transparent;color:var(--red);border:1px solid var(--red);margin-bottom:8px" onclick="resetMonth()">WYCZYŚĆ BIEŻĄCY MIESIĄC</button><br>
@@ -693,7 +710,8 @@ function renderPoz(){
 
     // rząd 1: opis (pełna szerokość)
     var r1=document.createElement('div');r1.className='poz-r1';
-    r1.appendChild(mkF('OPIS / NAZWA PRODUKTU',p.opis,'text','np. MPS/583A',i,'opis',null));
+    var sug=document.createElement('div');sug.className='kat-sug';
+    r1.appendChild(mkF('OPIS / NAZWA PRODUKTU',p.opis,'text','np. MPS/583A',i,'opis',function(){katSugestie(i,sug,card,true);}));
 
     // rząd 2: stawka, ilość, suma
     var r2=document.createElement('div');r2.className='poz-r2';
@@ -777,8 +795,9 @@ function renderPoz(){
     iAw.addEventListener('input',function(e){fPoz[i].awDesc=e.target.value;});
     r6.appendChild(lAw);r6.appendChild(iAw);
 
-    card.appendChild(top);card.appendChild(r1);card.appendChild(r2);card.appendChild(r3);card.appendChild(r4);card.appendChild(efInfo);card.appendChild(r5);card.appendChild(r6);
+    card.appendChild(top);card.appendChild(r1);card.appendChild(sug);card.appendChild(r2);card.appendChild(r3);card.appendChild(r4);card.appendChild(efInfo);card.appendChild(r5);card.appendChild(r6);
     cont.appendChild(card);
+    katSugestie(i,sug,card,false);
   });
 }
 
@@ -897,6 +916,7 @@ function saveWpis(){
   mData.wpisy=mData.wpisy.filter(function(w){return w.id!==wpis.id&&w.data!==data;});
   mData.wpisy.push(wpis);
   mData.wpisy.sort(function(a,b){return a.data.localeCompare(b.data);});
+  if(wpis.typ==='A')(wpis.pozycje||[]).forEach(function(p){katNote(p.opis,p.stawka,data);});
   S.currentMonth=wMonth;editId=null;
   persist();renderDash();goTab(0);
 }
@@ -1040,6 +1060,112 @@ function naprawPrzerwy(){
   });});
   if(n)persist();
   return n;
+}
+
+// ── KATALOG PRODUKTÓW ──
+// klucz: najdłuższy numer w nazwie (min. 4 cyfry, z literami na końcu np. 7230435AA); bez numeru — sama nazwa bez znaków
+function prodKey(opis){
+  var u=String(opis||'').toUpperCase(),m=u.match(/\d{4,}[A-Z]{0,3}/g);
+  if(m){m.sort(function(a,b){return b.length-a.length;});return m[0];}
+  var n=u.replace(/[^A-Z0-9ĄĆĘŁŃÓŚŹŻ]/g,'');
+  return n.length>=2?n:'';
+}
+function katKey(opis){var k=prodKey(opis),a=S.katAlias||{},g=0;while(k&&a[k]&&g++<10)k=a[k];return k;}
+function katNote(opis,stawka,data){
+  var k=katKey(opis),st=parseFloat(stawka);if(!k||!(st>0)||st>=20)return; // >=20 zł to kwota dnia, nie stawka za sztukę
+  if(!S.katalog)S.katalog={};
+  var e=S.katalog[k]||(S.katalog[k]={nazwa:'',hist:[],n:0,ost:''});
+  e.nazwa=String(opis).trim()||e.nazwa;e.n++;if(!e.ost||data>e.ost)e.ost=data;
+  var h=e.hist,last=h[h.length-1];
+  if(!last||Math.abs(last.s-st)>1e-9){
+    // wpis z przeszłości wstawiamy chronologicznie
+    var pos=h.length;while(pos>0&&h[pos-1].d>data)pos--;
+    if(pos>0&&Math.abs(h[pos-1].s-st)<1e-9)return;
+    if(pos<h.length&&Math.abs(h[pos].s-st)<1e-9){h[pos].d=data;return;}
+    h.splice(pos,0,{s:st,d:data});
+  }
+}
+function katBuild(){
+  if(S.katalog)return;
+  S.katalog={};
+  var all=[];Object.keys(S.miesiac).forEach(function(m){(S.miesiac[m].wpisy||[]).forEach(function(w){if(w.typ==='A')all.push(w);});});
+  all.sort(function(a,b){return a.data.localeCompare(b.data);});
+  all.forEach(function(w){(w.pozycje||[]).forEach(function(p){katNote(p.opis,p.stawka,w.data);});});
+  persist();
+}
+function katAkt(e){return e.hist.length?e.hist[e.hist.length-1]:null;}
+function dPL(d){return d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(2,4):'';}
+function stTxt(v){return String(v).replace('.',',');}
+function katSugestie(i,box,card,typing){
+  box.innerHTML='';var kat=S.katalog||{},op=fPoz[i].opis||'',k=katKey(op);
+  if(!op.trim())return;
+  var stIn=card.querySelector('.poz-r2 input');
+  var ustaw=function(st){fPoz[i].stawka=String(st);if(stIn){stIn.value=st;stIn.dispatchEvent(new Event('input'));}box.innerHTML='';};
+  var e=k&&kat[k];
+  if(e){
+    var a=katAkt(e);
+    if(typing&&!fPoz[i].stawka){ustaw(a.s);}
+    var info=document.createElement('div');info.className='kat-info';
+    info.textContent='📦 '+k+' · '+stTxt(a.s)+' zł od '+dPL(a.d)+(e.hist.length>1?' · wcześniej '+e.hist.slice(0,-1).reverse().slice(0,2).map(function(h){return stTxt(h.s);}).join(', '):'');
+    box.appendChild(info);
+    if(String(fPoz[i].stawka)!==String(a.s)){
+      var c=document.createElement('button');c.className='kat-chip';c.textContent='wstaw '+stTxt(a.s);
+      c.addEventListener('click',function(){ustaw(a.s);});box.appendChild(c);
+    }
+    return;
+  }
+  // brak dokładnego trafienia — podpowiedzi po fragmencie numeru albo nazwy
+  var q=op.toUpperCase().replace(/[^A-Z0-9ĄĆĘŁŃÓŚŹŻ]/g,'');if(q.length<3)return;
+  var digits=(op.match(/\d{3,}/g)||[]).sort(function(a,b){return b.length-a.length;})[0];
+  var hits=Object.keys(kat).filter(function(key){
+    var nm=(kat[key].nazwa||'').toUpperCase().replace(/[^A-Z0-9ĄĆĘŁŃÓŚŹŻ]/g,'');
+    return(digits&&key.indexOf(digits)>=0)||nm.indexOf(q)>=0||key.indexOf(q)>=0;
+  }).sort(function(a,b){return(kat[b].ost||'').localeCompare(kat[a].ost||'');}).slice(0,3);
+  hits.forEach(function(key){
+    var a=katAkt(kat[key]),c=document.createElement('button');c.className='kat-chip alt';
+    c.textContent=(kat[key].nazwa||key)+' · '+stTxt(a.s);
+    c.addEventListener('click',function(){
+      fPoz[i].opis=kat[key].nazwa||key;var oi=card.querySelector('.poz-r1 input');if(oi)oi.value=fPoz[i].opis;
+      ustaw(a.s);katSugestie(i,box,card,false);
+    });
+    box.appendChild(c);
+  });
+}
+function renderKatalog(){
+  var el=document.getElementById('kat-lista');if(!el)return;
+  var kat=S.katalog||{},q=(document.getElementById('katSzukaj').value||'').toUpperCase();
+  var keys=Object.keys(kat).filter(function(k){return !q||k.indexOf(q)>=0||(kat[k].nazwa||'').toUpperCase().indexOf(q)>=0;})
+    .sort(function(a,b){return(kat[b].ost||'').localeCompare(kat[a].ost||'');});
+  if(!keys.length){el.innerHTML='<div class="empty" style="padding:12px">Brak produktów.</div>';return;}
+  el.innerHTML='';
+  var all=Object.keys(kat).sort();
+  keys.forEach(function(k){
+    var e=kat[k],a=katAkt(e),row=document.createElement('div');row.className='kat-row';
+    row.innerHTML='<div class="kat-top"><span class="kat-key">'+k+'</span>'+
+      '<input class="pin kn" value="'+(e.nazwa||'').replace(/"/g,'&quot;')+'">'+
+      '<input class="pin ks" type="text" inputmode="decimal" style="flex:.55" value="'+(a?stTxt(a.s):'')+'"></div>'+
+      '<div class="kat-sub">'+e.n+'× · ost. '+dPL(e.ost)+(e.hist.length>1?' · historia: '+e.hist.map(function(h){return stTxt(h.s)+' ('+dPL(h.d)+')';}).join(' → '):'')+
+      ' <select class="km"><option value="">połącz z…</option>'+all.filter(function(x){return x!==k;}).map(function(x){return'<option value="'+x+'">'+x+'</option>';}).join('')+'</select>'+
+      ' <button class="bdel-sm kd" title="Usuń">✕</button></div>';
+    row.querySelector('.kn').addEventListener('change',function(ev){e.nazwa=ev.target.value.trim();persist();});
+    row.querySelector('.ks').addEventListener('change',function(ev){
+      var v=wyNum(ev.target.value);if(!(v>0)){ev.target.value=a?stTxt(a.s):'';return;}
+      if(!a||Math.abs(a.s-v)>1e-9)e.hist.push({s:v,d:new Date().toISOString().slice(0,10)});
+      persist();renderKatalog();});
+    row.querySelector('.km').addEventListener('change',function(ev){
+      var t=ev.target.value;if(!t)return;var d=kat[t];
+      d.n+=e.n;if(e.ost>d.ost)d.ost=e.ost;
+      e.hist.forEach(function(h){var dup=d.hist.some(function(x){return Math.abs(x.s-h.s)<1e-9;});if(!dup)d.hist.push(h);});
+      d.hist.sort(function(x,y){return x.d.localeCompare(y.d);});
+      if(!S.katAlias)S.katAlias={};S.katAlias[k]=t;
+      Object.keys(S.katAlias).forEach(function(x){if(S.katAlias[x]===k)S.katAlias[x]=t;});
+      delete kat[k];persist();renderKatalog();});
+    var bd=row.querySelector('.kd');
+    bd.addEventListener('click',function(){
+      if(bd.dataset.c!=='1'){bd.dataset.c='1';bd.textContent='?';return;}
+      delete kat[k];persist();renderKatalog();});
+    el.appendChild(row);
+  });
 }
 
 // ── KWITKI: wykaz akordu + pasek wypłaty ──
@@ -1297,7 +1423,7 @@ function fillSett(){
   document.getElementById('stURL').value=S.settings.stawki.urlopowa;
   document.getElementById('stN').value=S.settings.stawki.nocna;
   document.getElementById('stS').value=S.settings.stawki.sobota;
-  renderProgiLista();
+  renderProgiLista();renderKatalog();
 }
 
 function saveSett(){
@@ -1338,6 +1464,8 @@ if(!S.currentMonth)S.currentMonth=todayMonth();
 var apr=getMiesiac('2026-04');
 if(!apr.wpisy||!apr.wpisy.length){apr.wpisy=buildKwiecien();apr.dni=23;persist();}
 var napr=naprawPrzerwy();
+katBuild();
+document.getElementById('katSzukaj').addEventListener('input',renderKatalog);
 renderDash();initForm();fillSett();
 if(napr)setTimeout(function(){alert('Poprawiono '+napr+' wpis(ów): przerwy/awarie były liczone po złej stawce.');},300);
 </script>
