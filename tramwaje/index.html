@@ -190,7 +190,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 d</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 e</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -812,10 +812,14 @@ async function renderTt(){
 state.comfy = LS.get('kt_comfy', ['swing', 'jazz']);
 state.homeLines = [];
 
-state.depRefs = [];
-function depRef(d, stop){ state.depRefs.push({d, stop}); return state.depRefs.length - 1 }
+state.depRefs = new Map(); state.depSeq = 0;
+function depRef(d, stop){
+  const id = ++state.depSeq; state.depRefs.set(id, {d, stop});
+  if(state.depRefs.size > 300) state.depRefs.delete(state.depRefs.keys().next().value);
+  return id;
+}
 function bindDepClicks(root){
-  root.querySelectorAll('[data-dep]').forEach(el => el.onclick = e => { e.stopPropagation(); const r = state.depRefs[+el.dataset.dep]; if(r) openTrip(r.d, r.stop) });
+  root.querySelectorAll('[data-dep]').forEach(el => el.onclick = e => { e.stopPropagation(); const r = state.depRefs.get(+el.dataset.dep); if(r) openTrip(r.d, r.stop) });
 }
 function depRow(d, now, stop){
   const t = new Date(d.estimatedTime || d.theoreticalTime);
@@ -837,7 +841,6 @@ async function loadHome(){
     return;
   }
   renderShiftLine();
-  state.depRefs = [];
   const favs = orderedFavs();
   const ids = [...box.querySelectorAll('.card')].map(c => c.dataset.id).join(',');
   if(ids !== favs.map(f => String(f.id)).join(','))
@@ -852,10 +855,10 @@ async function loadHome(){
       list.forEach(d => lines.add(String(d.routeShortName)));
       const heads = [...new Set(list.slice(0, 6).map(d => d.headsign).filter(Boolean))].slice(0, 2).join(', ');
       let html = `<div class="ch"><b>${esc(f.n)} ${esc(f.c)}</b><small>${esc(heads)}</small></div>`;
-      html += list.length ? list.slice(0, 3).map(d => depRow(d, now, f)).join('') : '<div class="muted" style="padding:6px 10px">Brak odjazdów w najbliższym czasie.</div>';
-      // najbliższy kurs wygodnym modelem, jeśli nie ma go w pierwszej trójce
+      html += list.length ? list.slice(0, 4).map(d => depRow(d, now, f)).join('') : '<div class="muted" style="padding:6px 10px">Brak odjazdów w najbliższym czasie.</div>';
+      // najbliższy kurs wygodnym modelem, jeśli nie ma go w pierwszej czwórce
       const idx = list.findIndex(d => { const vi = d.vehicleCode != null && vInfo(d.vehicleCode); return vi && state.comfy.includes(vi.c.key) });
-      if(idx >= 3){
+      if(idx >= 4){
         const d = list[idx], vi = vInfo(d.vehicleCode);
         const min = Math.round((new Date(d.estimatedTime || d.theoreticalTime) - now) / 60000);
         html += `<div class="next">Najbliższy ${vi.label}: linia ${esc(d.routeShortName)} za ${min} min</div>`;
