@@ -121,6 +121,11 @@
   .wx b{font-size:17px}
   @media (max-width:430px){ .wxBar .wx:nth-child(3){display:block} .wx{padding:6px 7px;font-size:12px} .wx b{font-size:15px} }
   .wx.bad{background:#fff4d6}
+  .wx .det{display:none}
+  .wxBar.open .det{display:block}
+  .wx .flags{font-size:15px;letter-spacing:1px}
+  .wxBar:not(.open) .wx{padding:6px 8px}
+  .wxBar:not(.open)::after{content:'▾';align-self:center;color:var(--mut);font-size:14px;padding:0 2px}
   .wx .slip{display:block;font-size:11px;font-weight:700;color:#b45309;margin-top:2px}
   .wx .slip.hi{color:#b91c1c}
   .shiftLine{font-size:13px;color:var(--mut);padding:2px 2px 8px}
@@ -185,7 +190,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 c</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 d</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -552,6 +557,7 @@ const WX_CODES = {0:['☀️','pogodnie'],1:['🌤️','przeważnie pogodnie'],2
   80:['🌦️','przelotny deszcz'],81:['🌧️','przelotne opady'],82:['⛈️','silne przelotne opady'],85:['🌨️','przelotny śnieg'],86:['❄️','silny przelotny śnieg'],
   95:['⛈️','burza'],96:['⛈️','burza z gradem'],99:['⛈️','burza z gradem']};
 // prognoza trzymana w pamięci telefonu i odświeżana co 30 min (oszczędza limit zapytań)
+state.wxOpen = LS.get('kt_wxOpen', false);
 { const c = LS.get('kt_wx3', null); state.wx = c ? c.h : null; state.wxAt = c ? c.at : 0; }
 async function loadWeather(){
   if(state.wx && Date.now() - state.wxAt < 30 * 60000) return;
@@ -608,8 +614,16 @@ function wxCard(label, when){
     x.t <= 5 && x.rh != null ? `wilg. ${Math.round(x.rh)}%` : ''].filter(Boolean).join(' · ')
     + (slip ? `<span class="slip${slip.lvl > 1 ? ' hi' : ''}">⚠ ${slip.txt}</span>` : '');
   const same = when.toDateString() === new Date().toDateString();
+  // ikonki ostrzeżeń widoczne także na zwiniętym kafelku
+  const flags = [
+    slip ? `<span title="${slip.txt}" class="${slip.lvl > 1 ? 'fhi' : 'fmid'}">⚠</span>` : '',
+    x.w >= 40 || (x.gust || 0) >= 60 ? '<span title="silny wiatr" class="fmid">💨</span>' : '',
+    x.pp >= 50 ? '<span title="duża szansa opadów" class="fmid">☔</span>' : '',
+    [95, 96, 99].includes(x.c) ? '<span title="burza" class="fhi">⚡</span>' : '',
+    [56, 57, 66, 67].includes(x.c) ? '<span title="marznące opady" class="fhi">🧊</span>' : ''].join('');
   return `<div class="wx ${bad ? 'bad' : ''}"><small>${label} · ${same ? 'dziś' : dayName(when)} ${hhmm(when)}</small>
-    ${ico} <b>${Math.round(x.t)}°</b> ${txt}${extra ? `<small>${extra}</small>` : ''}</div>`;
+    ${ico} <b>${Math.round(x.t)}°</b>${flags ? ` <span class="flags">${flags}</span>` : ''}
+    <div class="det">${txt}${extra ? `<small>${extra}</small>` : ''}</div></div>`;
 }
 async function renderWeather(){
   const el = document.getElementById('wxBar'); if(!el) return;
@@ -623,6 +637,8 @@ async function renderWeather(){
   else if(nxt){ html = wxCard('Do pracy', goT(nxt)) + wxCard('Powrót', backT(nxt)) }
   html = wxCard('Teraz', now) + html;
   el.innerHTML = html;
+  el.classList.toggle('open', !!state.wxOpen);
+  el.onclick = () => { state.wxOpen = !state.wxOpen; LS.set('kt_wxOpen', state.wxOpen); el.classList.toggle('open', state.wxOpen) };
 }
 
 function renderShiftLine(){
