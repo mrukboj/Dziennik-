@@ -266,7 +266,7 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
 
       <!-- URLOP -->
       <div id="sURL" style="display:none">
-        <div class="frow"><div class="fg"><label>Stawka urlopowa</label><input type="number" id="fStURL" step="0.01"></div></div>
+        <div class="frow"><div class="fg"><label>Stawka urlopowa</label><input type="number" id="fStURL" step="0.01"><div id="fStURLinfo" style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px"></div></div></div>
       </div>
 
       <!-- BONUS -->
@@ -670,6 +670,8 @@ function initForm(wpis){
 
 function refreshTyp(){
   var t=document.getElementById('fTyp').value;
+  var inf=document.getElementById('fStURLinfo');if(inf){var dm=(document.getElementById('fData').value||curM()).slice(0,7),su=stawkaUrlopowaSzac(dm);
+    inf.textContent=su?'puste = '+stTxt(Math.round(su.st*100)/100)+' (średnia z pasków: '+su.z.map(monthLabel).join(', ')+')':'puste = '+stTxt(S.settings.stawki.urlopowa)+' z ustawień (brak pasków)';}
   document.getElementById('sA').style.display=t==='A'?'':'none';
   document.getElementById('sG').style.display=t==='G'?'':'none';
   document.getElementById('sURL').style.display=(t==='URL'||t==='SW')?'':'none';
@@ -1045,7 +1047,7 @@ function buildWyplatyCard(){
 // naprawa wpisów akordowych, w których przerwy/awarie policzono po złej stawce (wyciek z pola godzinówki)
 function naprawPrzerwy(){
   var stG=S.settings.stawki.godzinowa,stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota,n=0;
-  Object.keys(S.miesiac).forEach(function(m){(S.miesiac[m].wpisy||[]).forEach(function(w){
+  Object.keys(S.miesiac).forEach(function(m){if(m>=LIVE_OD)return;(S.miesiac[m].wpisy||[]).forEach(function(w){
     if(w.typ!=='A')return;
     var ak=0,prz=0;(w.pozycje||[]).forEach(function(p){ak+=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0)+(parseFloat(p.uruch)||0);prz+=(parseH(p.przP)||0)+(parseH(p.przA)||0);});
     if(prz<=0)return;
@@ -1204,7 +1206,7 @@ function nocnaMies(m){
   if(!pm||!h)return S.settings.stawki.nocna;
   return Math.round(pm/h*0.2*100)/100;
 }
-function stawkiMies(m){var st=S.settings.stawki;return{g:st.godzinowa,u:st.urlopowa,n:nocnaMies(m),s:st.sobota};}
+function stawkiMies(m){var st=S.settings.stawki,su=stawkaUrlopowaSzac(m);return{g:st.godzinowa,u:su?Math.round(su.st*100)/100:st.urlopowa,n:nocnaMies(m),s:st.sobota};}
 // uzupełnij stawki godzinówki/urlopu w starych wpisach (z kwoty, którą wtedy policzono), żeby przeliczanie ich nie zmieniło
 function uzupelnijStawki(){
   Object.keys(S.miesiac).forEach(function(m){(S.miesiac[m].wpisy||[]).forEach(function(w){
@@ -1289,6 +1291,16 @@ function wczytaj(file){
   rd.readAsText(file);
 }
 
+// godziny przepracowane w miesiącu (do stawki urlopowej): godziny w miesiącu − nieobecności
+function kwGodzPrac(m,k){k=k||kwGet(m);var a=kwAuto(m,k),g=kwVal(k,a,'godz'),n=kwVal(k,a,'nieob');return g?g-(n||0):0;}
+// stawka urlopowa: podstawa + dodatek akordowy / godziny przepracowane, z maks. 3 poprzednich miesięcy z paskiem
+// (w listopadzie: 22,10 + 3989,70 / 152 h = 48,35 — zgadza się z siłą wyższą na pasku)
+function stawkaUrlopowaSzac(m){
+  var ks=S.kwitki||{},ms=Object.keys(ks).filter(function(x){return x<m&&typeof ks[x].akd==='number'&&typeof ks[x].zas==='number';}).sort().reverse().slice(0,3);
+  var sa=0,sh=0;ms.forEach(function(x){var h=kwGodzPrac(x,ks[x]);if(h>0){sa+=ks[x].akd;sh+=h;}});
+  return sh>0?{st:S.settings.stawki.godzinowa+sa/sh,z:ms}:null;
+}
+
 // ── KWITKI: wykaz akordu + pasek wypłaty ──
 function rozbicie(m){
   var stG=S.settings.stawki.godzinowa,stN=nocnaMies(m),stS=S.settings.stawki.sobota;
@@ -1310,7 +1322,7 @@ function rozbicie(m){
   return r;
 }
 var KW_F=[
-  {k:'suma',l:'SUMA AKORDU',s:'w'},{k:'czasAk',l:'CZAS ZAMELDOWANY (H)',s:'w',h:1},{k:'wg',l:'WYRÓWNANIE (WG)',s:'w'},{k:'wyr',l:'WYRÓŻNIENIE',s:'w'},
+  {k:'suma',l:'SUMA AKORDU',s:'w'},{k:'czasAk',l:'CZAS ZAMELDOWANY (H)',s:'w',h:1},{k:'wg',l:'WYRÓWNANIE (WG)',s:'w'},{k:'zeszyt',l:'GODZINY Z ZESZYTU',s:'w',h:1},{k:'wyr',l:'WYRÓŻNIENIE',s:'w'},
   {k:'godz',l:'GODZINY W MIESIĄCU',s:'p',h:1},{k:'nieob',l:'NIEOBECNOŚCI (H)',s:'p',h:1},
   {k:'zas',l:'ZASADNICZE',s:'p'},{k:'akd',l:'DODATEK AKORDOWY',s:'p'},{k:'sila',l:'SIŁA WYŻSZA / URLOP',s:'p'},{k:'noc',l:'GODZINY NOCNE (ZŁ)',s:'p'},
   {k:'inne',l:'INNE (BRUTTO)',s:'p'},{k:'wypl',l:'DO WYPŁATY (→ ROCZNE)',s:'p'}
@@ -1347,6 +1359,25 @@ function renderKwitki(){
   if(typeof k.suma==='number'){
     var dA=k.suma-r.akord;
     res.push('Akord: wykaz <b>'+fmt(k.suma)+'</b> · moje '+fmt(r.akord)+' → <b style="color:'+(Math.abs(dA)<20?'var(--green)':'var(--yellow)')+'">'+kwSign(dA)+'</b>');
+  }
+  var czAx=kwVal(k,auto,'czasAk');
+  if(typeof k.suma==='number'&&czAx){
+    // st ak = akord / czas zameldowany; st wyr = st ak − stawka godzinowa (to, co ponad podstawę daje godzina akordu)
+    var stAk=k.suma/czAx,stWyr=stAk-stG;
+    res.push('Stawka akordowa <b>'+fmt(stAk)+'</b> zł/h · wyrównawcza <b>'+fmt(stWyr)+'</b> zł/h');
+    if(typeof k.zeszyt==='number'){
+      var hz=Math.round(k.zeszyt),ew=hz*stWyr,dw=kwN(k.wg)-ew;
+      res.push('Wyrównanie: zeszyt '+kwHM(k.zeszyt)+' ≈ '+hz+' h × '+fmt(stWyr)+' = <b>'+fmt(ew)+'</b>'+(typeof k.wg==='number'?' · na kartce '+fmt(k.wg)+' → <b style="color:'+(Math.abs(dw)<=2?'var(--green)':'var(--yellow)')+'">'+kwSign(dw)+'</b>':''));
+    }
+  }
+  if(typeof k.zas==='number'&&typeof k.akd==='number'){
+    var hPr=kwGodzPrac(m,k);
+    if(hPr>0){
+      var stUr=stG+k.akd/hPr;
+      res.push('Stawka urlopowa wg paska: <b>'+fmt(stUr)+'</b> zł/h = '+stTxt(stG)+' + '+fmt(k.akd)+' / '+kwHM(hPr)+' h');
+      var nb=kwVal(k,auto,'nieob');
+      if(kwN(k.sila)&&nb){var su=nb*stUr,sw=su*0.5;res.push('Nieobecność '+kwHM(nb)+' h: urlop '+fmt(su)+' / siła wyższa 50% '+fmt(sw)+' · na pasku '+fmt(k.sila));}
+    }
   }
   if(typeof k.zas==='number'&&typeof k.akd==='number'){
     var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.noc)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr),firm=false;
@@ -1614,7 +1645,7 @@ document.getElementById('bAddPoz').addEventListener('click',function(){
 // ── START ──
 loadState();
 if(!S.currentMonth)S.currentMonth=todayMonth();
-var napr=0;try{napr=naprawPrzerwy();}catch(e){console.error(e);}
+var napr=0;try{if(!S.naprawaPrzerwV1){napr=naprawPrzerwy();S.naprawaPrzerwV1=1;persist();}}catch(e){console.error(e);}
 try{katBuild();}catch(e){console.error(e);}
 try{uzupelnijStawki();przeliczWszystko();persist();}catch(e){console.error(e);setTimeout(function(){alert('Błąd przeliczania: '+e.message);},500);}
 document.getElementById('bExport').addEventListener('click',eksportuj);
