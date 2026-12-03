@@ -1189,20 +1189,37 @@ function rozbicie(m){
   return r;
 }
 var KW_F=[
-  {k:'suma',l:'SUMA AKORDU',s:'w'},{k:'wg',l:'WYRÓWNANIE (WG)',s:'w'},{k:'wyr',l:'WYRÓŻNIENIE',s:'w'},
-  {k:'zas',l:'ZASADNICZE',s:'p'},{k:'akd',l:'DODATEK AKORDOWY',s:'p'},{k:'sila',l:'SIŁA WYŻSZA (URLOP 50%)',s:'p'},
+  {k:'suma',l:'SUMA AKORDU',s:'w'},{k:'czasAk',l:'CZAS ZAMELDOWANY (H)',s:'w',h:1},{k:'wg',l:'WYRÓWNANIE (WG)',s:'w'},{k:'wyr',l:'WYRÓŻNIENIE',s:'w'},
+  {k:'godz',l:'GODZINY W MIESIĄCU',s:'p',h:1},{k:'nieob',l:'NIEOBECNOŚCI (H)',s:'p',h:1},
+  {k:'zas',l:'ZASADNICZE',s:'p'},{k:'akd',l:'DODATEK AKORDOWY',s:'p'},{k:'sila',l:'SIŁA WYŻSZA / URLOP',s:'p'},
   {k:'inne',l:'INNE (BRUTTO)',s:'p'},{k:'wypl',l:'DO WYPŁATY (→ ROCZNE)',s:'p'}
 ];
 function kwGet(m){if(!S.kwitki)S.kwitki={};if(!S.kwitki[m])S.kwitki[m]={};return S.kwitki[m];}
 function kwN(v){return typeof v==='number'?v:0;}
 function kwSign(v){return(v>=0?'+':'−')+fmt(Math.abs(v));}
 function kwHM(h){var neg=h<0;h=Math.abs(h);var mm=Math.round(h*60);return(neg?'−':'')+Math.floor(mm/60)+':'+('0'+mm%60).slice(-2);}
+// godziny: "112:25:51", "112:26", "112,43"
+function kwH(v){
+  v=String(v||'').trim();if(!v)return null;
+  if(/[:]/.test(v)){var p=v.split(':');return(+p[0]||0)+(+p[1]||0)/60+(+p[2]||0)/3600;}
+  var n=parseFloat(v.replace(',','.'));return isNaN(n)?null:n;
+}
+// wartości domyślne, gdy pole puste: godziny = dni pracujące × 8, nieobecności = wpisy urlopowe, czas akordu = suma meldunków
+function kwAuto(m,k){
+  var a={godz:(getMiesiac(m).dni||0)*8,nieob:0,czasAk:null};
+  getMiesiac(m).wpisy.forEach(function(w){if(w.typ==='URL')a.nieob+=parseH(w.czas)||8;});
+  if(k.meld&&k.meld.length)a.czasAk=k.meld.reduce(function(x,r){return x+r.h;},0);
+  return a;
+}
+function kwVal(k,a,key){return typeof k[key]==='number'?k[key]:a[key];}
 function renderKwitki(){
   var area=document.getElementById('kw-area');if(!area)return;
-  var m=curM(),k=kwGet(m),r=rozbicie(m);
+  var m=curM(),k=kwGet(m),r=rozbicie(m),auto=kwAuto(m,k),stG=S.settings.stawki.godzinowa;
   var card=document.createElement('div');card.className='year-card';
   var fields=function(sec){return KW_F.filter(function(f){return f.s===sec;}).map(function(f){
-    return'<label class="kw-f"><span>'+f.l+'</span><input class="pin" type="text" inputmode="decimal" data-k="'+f.k+'" value="'+(typeof k[f.k]==='number'?fmt(k[f.k]):'')+'" placeholder="—"></label>';}).join('');};
+    var has=typeof k[f.k]==='number',val=has?(f.h?kwHM(k[f.k]):fmt(k[f.k])):'';
+    var ph=f.h&&auto[f.k]!==null&&auto[f.k]!==undefined?'auto '+kwHM(auto[f.k]):'—';
+    return'<label class="kw-f"><span>'+f.l+'</span><input class="pin" type="text" inputmode="decimal" data-k="'+f.k+'"'+(f.h?' data-h="1"':'')+' value="'+val+'" placeholder="'+ph+'"></label>';}).join('');};
   var h='<div class="kw-sec">WYKAZ AKORDU</div><div class="kw-grid">'+fields('w')+'</div>'+
     '<div class="kw-sec">PASEK WYPŁATY</div><div class="kw-grid">'+fields('p')+'</div>';
   var res=[];
@@ -1214,19 +1231,27 @@ function renderKwitki(){
     var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr);
     res.push('Brutto z paska <b>'+fmt(brt)+'</b> · kalkulator'+(kwN(k.wg)||kwN(k.wyr)?' + WG + wyróżn.':'')+' '+fmt(kb)+' → <b>'+kwSign(brt-kb)+'</b>');
     if(typeof k.suma==='number'){
-      var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr)+kwN(k.sila);
-      var ocz=r.przestoje+r.urlop,full=ocz+r.nocki+r.soboty,d=poza-full;
-      res.push('Poza akordem na pasku: <b>'+fmt(poza)+'</b>'+(kwN(k.sila)?' (w tym siła wyższa/urlop 50% '+fmt(k.sila)+')':''));
-      res.push('U Ciebie: przestoje+urlop '+fmt(ocz)+(r.nocki?' · nocki '+fmt(r.nocki)+' ('+kwHM(r.nockiH)+' h)':'')+(r.soboty?' · soboty '+fmt(r.soboty):''));
-      var col=d>=-20?'var(--green)':'var(--red)';
-      res.push('Różnica: <b style="color:'+col+'">'+kwSign(d)+' zł</b>');
-      if(d<-20){
-        var hint=[];
-        if(r.nocki>0&&Math.abs(-d-r.nocki)<=Math.max(40,r.nocki*0.3))hint.push('≈ kwota nocek');
-        if(r.soboty>0&&Math.abs(-d-r.soboty)<=Math.max(40,r.soboty*0.3))hint.push('≈ kwota sobót');
-        if(r.nocki>0&&r.soboty>0&&Math.abs(-d-r.nocki-r.soboty)<=60)hint.push('≈ nocki + soboty');
-        if(hint.length)res.push('<b style="color:var(--red)">Brak wygląda na: '+hint.join(', ')+'</b>');
-      }
+      // tak liczy firma: cały czas obecności poza akordem × stawka godzinowa (zaokrąglony do pełnych godzin)
+      var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr);
+      var godz=kwVal(k,auto,'godz'),nieob=kwVal(k,auto,'nieob'),czA=kwVal(k,auto,'czasAk');
+      res.push('Poza akordem na pasku: <b>'+fmt(poza)+'</b> = '+(poza/stG).toFixed(2).replace('.',',')+' h × '+stTxt(stG));
+      if(czA!==null&&czA!==undefined&&godz){
+        var hPoza=godz-nieob-czA,hR=Math.round(hPoza),ocz=hR*stG,full=ocz+r.nocki+r.soboty,d=poza-full;
+        res.push('Godziny: '+kwHM(godz)+(nieob?' − nieob. '+kwHM(nieob):'')+' − akord '+kwHM(czA)+' = <b>'+kwHM(hPoza)+'</b> (≈'+hR+' h)');
+        res.push('Należy się: '+hR+' h × '+stTxt(stG)+' = '+fmt(ocz)+(r.nocki?' + nocki '+fmt(r.nocki)+' ('+kwHM(r.nockiH)+' h)':'')+(r.soboty?' + soboty '+fmt(r.soboty):'')+' = <b>'+fmt(full)+'</b>');
+        res.push('Wpisane przez Ciebie przestoje: '+kwHM(r.przestoje/stG)+' h — firma płaci za cały czas poza akordem');
+        var col=Math.abs(d)<=20?'var(--green)':(d<0?'var(--red)':'var(--yellow)');
+        res.push('Różnica: <b style="color:'+col+'">'+kwSign(d)+' zł</b>');
+        if(d<-20){
+          var hint=[];
+          if(r.nocki>0&&Math.abs(-d-r.nocki)<=Math.max(20,r.nocki*0.15))hint.push('nocki ('+fmt(r.nocki)+')');
+          if(r.soboty>0&&Math.abs(-d-r.soboty)<=Math.max(20,r.soboty*0.15))hint.push('soboty ('+fmt(r.soboty)+')');
+          if(r.nocki>0&&r.soboty>0&&Math.abs(-d-r.nocki-r.soboty)<=30)hint.push('nocki + soboty');
+          if(hint.length)res.push('<b style="color:var(--red)">Brakuje: '+hint.join(', ')+'</b>');
+          else if(r.nocki>0&&-d<r.nocki)res.push('<b style="color:var(--red)">≈ '+kwHM(-d/S.settings.stawki.nocna)+' h nocnych z '+kwHM(r.nockiH)+'</b>');
+        }
+      } else res.push('Wklej wykaz poniżej albo wpisz czas zameldowany, żeby policzyć godziny poza akordem.');
+      if(kwN(k.sila))res.push('Siła wyższa/urlop na pasku: '+fmt(k.sila)+' · u Ciebie '+fmt(r.urlop));
     }
   }
   if(!res.length)res.push('Wpisz sumę akordu z wykazu oraz zasadnicze i dodatek akordowy z paska, żeby zobaczyć porównanie.');
@@ -1234,7 +1259,7 @@ function renderKwitki(){
   card.innerHTML='<div class="year-title">🧾 KWITKI — '+monthLabel(m)+'</div>'+h;
   area.innerHTML='';area.appendChild(card);
   card.querySelectorAll('input[data-k]').forEach(function(inp){inp.addEventListener('change',function(){
-    var key=inp.getAttribute('data-k'),v=wyNum(inp.value);
+    var key=inp.getAttribute('data-k'),v=inp.getAttribute('data-h')?kwH(inp.value):wyNum(inp.value);
     if(v===null)delete k[key];else k[key]=v;
     if(key==='wypl'){kwDoRocznego(m,v);}
     persist();renderKwitki();});});
