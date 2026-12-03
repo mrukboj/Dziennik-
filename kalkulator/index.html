@@ -1280,7 +1280,8 @@ function wczytaj(file){
       var d=JSON.parse(rd.result);
       if(!d||!d.miesiac||!d.settings)throw new Error('to nie jest kopia kalkulatora');
       var n=Object.keys(d.miesiac).reduce(function(a,m){return a+((d.miesiac[m].wpisy||[]).length);},0);
-      el.innerHTML='Kopia: '+Object.keys(d.miesiac).length+' mies., '+n+' wpisów. <button class="kw-btn" id="bImpOk" style="border-color:var(--red);color:var(--red)">ZASTĄP OBECNE DANE</button>';
+      var pel=Object.keys(d.miesiac).filter(function(m){return(d.miesiac[m].wpisy||[]).length;}).sort();
+      el.innerHTML='Kopia: '+pel.length+' mies. z wpisami'+(pel.length?' ('+monthLabel(pel[0])+' – '+monthLabel(pel[pel.length-1])+')':'')+', '+n+' wpisów. <button class="kw-btn" id="bImpOk" style="border-color:var(--red);color:var(--red)">ZASTĄP OBECNE DANE</button>';
       document.getElementById('bImpOk').addEventListener('click',function(){
         localStorage.setItem('akord4',JSON.stringify(d));location.reload();});
     }catch(e){el.textContent='Nie da się wczytać: '+e.message;el.style.color='var(--red)';}
