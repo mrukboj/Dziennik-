@@ -47,7 +47,7 @@ export default {
     const j = await r.json();
     if (j.error) {
       // „Brak wyników” to nie błąd, tylko pusta lista
-      if (/hasn't returned any results/i.test(j.error)) return out({ q, items: [] });
+      if (/hasn't returned any results/i.test(j.error)) return out({ q, web, items: [] });
       return out({ error: j.error }, 502);
     }
 
