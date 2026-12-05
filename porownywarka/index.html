@@ -67,7 +67,7 @@ button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radi
 </style>
 <div class="card">
   <div class="sec"><h2>Oferty</h2><button id="go" class="pri">Szukaj ofert</button></div>
-  <p class="small st" id="ost">Szuka w Google Zakupach. Każde nowe wyszukiwanie to 1 z miesięcznej puli; to samo zapytanie przez 12 h bierze się z pamięci.</p>
+  <p class="small st" id="ost">Nazwa lub kod szuka w Google Zakupach, sam EAN — stron z dokładnie tym numerem. Każde nowe wyszukiwanie to 1 z miesięcznej puli; to samo zapytanie przez 12 h bierze się z pamięci.</p>
   <ul class="ol" id="ol"></ul>
   <button id="om" class="more" hidden>Pokaż wszystkie</button>
 </div>
@@ -211,15 +211,15 @@ const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
 let last=null, all=false;
 function ro(r){
   last=r; const {t,n}=terms(), code=norm(t);
-  const it=r.items.filter(x=>x.p!=null).sort((a,b)=>(a.p+(dlv(a.d)||0))-(b.p+(dlv(b.d)||0)));
+  const it=(r.web?r.items:r.items.filter(x=>x.p!=null)).slice().sort((a,b)=>(a.p==null)-(b.p==null)||(a.p+(dlv(a.d)||0))-(b.p+(dlv(b.d)||0)));
   const show=all?it:it.slice(0,8);
   $("ol").innerHTML=show.length?show.map((x,j)=>{
     const d=dlv(x.d), hit=ex.checked&&code.length>3&&norm(x.t).includes(code);
     return `<li class="${j===0&&it.length>1?"best":""}">${x.img?`<img src="${esc(safe(x.img))}" alt="" loading="lazy">`:'<span class="ph"></span>'}
     <div><a href="${esc(safe(x.l))}" target="_blank" rel="noopener">${esc(x.t)}</a>
-    <div class="meta">${hit?'<span class="tag">kod w tytule</span>':""}${x.m?'<span class="tag a">kilka sklepów</span>':""}${esc(x.s)}${d===0?" · dostawa 0 zł":d?" · dostawa "+zl(d):x.d?" · "+esc(x.d):""}</div></div>
-    <div class="pr"><b>${zl(x.p)}</b><button data-o="${it.indexOf(x)}">+ kalk</button></div></li>`}).join("")
-    :'<li class="small" style="display:block">Brak ofert z ceną. Spróbuj samego kodu bez rozmiaru albo EAN.</li>';
+    <div class="meta">${r.web?'<span class="tag">EAN na stronie</span>':""}${hit?'<span class="tag">kod w tytule</span>':""}${x.m?'<span class="tag a">kilka sklepów</span>':""}${esc(x.s)}${d===0?" · dostawa 0 zł":d?" · dostawa "+zl(d):x.d?" · "+esc(x.d):""}</div></div>
+    <div class="pr">${x.p!=null?`<b>${zl(x.p)}</b><button data-o="${it.indexOf(x)}">+ kalk</button>`:'<span class="small">cena<br>na stronie</span>'}</div></li>`}).join("")
+    :'<li class="small" style="display:block">'+(r.web?"Google nie zna żadnej strony z tym EAN. Spróbuj nazwy albo kodu producenta.":"Brak ofert z ceną. Spróbuj krótszej frazy albo samego kodu bez rozmiaru.")+'</li>';
   $("om").hidden=all||it.length<=8; $("om").textContent="Pokaż wszystkie ("+it.length+")";
   $("ol").dataset.n=JSON.stringify(show.length);
   $("ol")._it=it;
@@ -229,19 +229,21 @@ async function konto(){
     if(j.left!=null)$("ost").textContent="Zostało "+j.left+(j.perMonth?" z "+j.perMonth:"")+" wyszukiwań w tym miesiącu.";}catch(err){}
 }
 $("go").onclick=async()=>{
-  const {t,n}=terms(), w=n||t; if(!w){q.focus();return}
-  const cache=ld("porow_cache",{}), k=w.toLowerCase(), c=cache[k];
+  const {t,n}=terms(); if(!t&&!n){q.focus();return}
+  // fraza/kod → Google Zakupy (ceny); sam EAN → zwykłe Google, dokładnie ten numer
+  const web=!t, w=web?'"'+n+'"':t;
+  const cache=ld("porow_cache",{}), k=(web?"web:":"")+w.toLowerCase(), c=cache[k];
   all=false;
   if(c&&Date.now()-c.at<12*3600e3){ro(c);$("ost").textContent="Z pamięci (sprzed "+Math.round((Date.now()-c.at)/6e4)+" min) — nie zużyło puli.";return}
   $("go").disabled=true; $("ost").textContent="Szukam „"+w+"”…"; $("ol").innerHTML="";
   try{
-    const r=await fetch(ld("porow_w",WDEF)+"/?q="+encodeURIComponent(w));
+    const r=await fetch(ld("porow_w",WDEF)+"/?q="+encodeURIComponent(w)+(web?"&t=web":""));
     const j=await r.json();
     if(j.error) throw new Error(j.error);
     j.at=Date.now(); cache[k]=j;
     const ks=Object.keys(cache).sort((a,b)=>cache[b].at-cache[a].at).slice(0,20);
     sv("porow_cache",Object.fromEntries(ks.map(x=>[x,cache[x]])));
-    ro(j); $("ost").textContent="Szukano: „"+w+"”"+(n?" (EAN)":"")+". Ceny posortowane z dostawą, jeśli Google ją podał."; konto();
+    ro(j); $("ost").textContent=web?"Strony z dokładnie tym EAN ("+n+"). Ceny tylko tam, gdzie Google je odczytał.":"Szukano: „"+w+"” w Google Zakupach. Ceny posortowane z dostawą, jeśli Google ją podał."; konto();
   }catch(err){$("ost").textContent="Nie udało się: "+(err.message||"brak połączenia z workerem")+". Sprawdź adres w Ustawieniach.";}
   $("go").disabled=false;
 };

@@ -30,14 +30,17 @@ export default {
     const q = (u.searchParams.get("q") || "").trim().slice(0, 150);
     if (!q) return out({ error: "Pusta fraza" }, 400);
 
+    // t=web: zwykłe Google (dokładne trafienia, np. EAN w cudzysłowie); domyślnie Google Zakupy
+    const web = u.searchParams.get("t") === "web";
     const api = new URL("https://serpapi.com/search.json");
     api.search = new URLSearchParams({
-      engine: "google_shopping",
+      engine: web ? "google" : "google_shopping",
       q,
       gl: "pl",
       hl: "pl",
       google_domain: "google.pl",
       api_key: env.SERPAPI_KEY,
+      ...(web ? { num: "20" } : {}),
     }).toString();
 
     const r = await fetch(api);
@@ -46,6 +49,21 @@ export default {
       // „Brak wyników” to nie błąd, tylko pusta lista
       if (/hasn't returned any results/i.test(j.error)) return out({ q, items: [] });
       return out({ error: j.error }, 502);
+    }
+
+    if (web) {
+      const items = (j.organic_results || []).map(x => {
+        const ext = x.rich_snippet?.top?.detected_extensions || x.rich_snippet?.bottom?.detected_extensions || {};
+        let host = "";
+        try { host = new URL(x.link).hostname.replace(/^www\./, ""); } catch (e) {}
+        return {
+          t: x.title || "", s: x.source || host,
+          p: typeof ext.price === "number" ? ext.price : null,
+          ps: "", d: "", l: x.link || "", img: x.thumbnail || "",
+          m: false, r: x.rating ?? null, n: null, snip: x.snippet || "",
+        };
+      });
+      return out({ q, web: true, items });
     }
 
     const items = (j.shopping_results || []).map(x => ({
