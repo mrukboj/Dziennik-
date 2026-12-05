@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Akordomat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#121920">
+<style>
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url(archivo-latin-ext-wdth-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url(archivo-latin-wdth-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+:root{
+  --bg:#0f1117;--panel:#161b27;--border:#252d40;
+  --accent:#00e5ff;--accent2:#ff6b35;--green:#39d98a;
+  --yellow:#ffd166;--red:#ef476f;--purple:#b48eff;--text:#e2e8f0;--muted:#64748b;
+  --mono:'Share Tech Mono','Courier New',monospace;--body:'Barlow',Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;}
+header{background:var(--panel);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:2px;}
+.mbadge{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--bg);padding:4px 10px;border-radius:20px;border:1px solid var(--border);cursor:pointer;}
+.app{max-width:900px;margin:0 auto;padding:16px 14px 80px;}
+.stitle{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.stitle::after{content:'';flex:1;height:1px;background:var(--border);}
+.tabs{display:flex;gap:2px;margin-bottom:16px;background:var(--panel);padding:4px;border-radius:8px;border:1px solid var(--border);overflow-x:auto;}
+.tbtn{flex-shrink:0;background:none;border:none;color:var(--muted);font-family:var(--mono);font-size:10px;padding:8px 10px;border-radius:6px;cursor:pointer;text-transform:uppercase;white-space:nowrap;}
+.tbtn.active{background:var(--accent);color:#000;font-weight:700;}
+.tc{display:none;}.tc.active{display:block;}
+/* dashboard */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+@media(max-width:600px){.pgrid{grid-template-columns:1fr;}}
+.pcard{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;cursor:pointer;}
+.pcard.active{border-color:var(--accent);}
+.plabel{font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:4px;}
+.pvalue{font-size:18px;font-weight:700;font-family:var(--mono);margin-bottom:8px;}
+.ptrack{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.pfill{height:100%;border-radius:2px;transition:width .5s;}
+.psub{font-size:10px;color:var(--muted);margin-top:5px;font-family:var(--mono);}
+.dban{background:linear-gradient(135deg,#0d2137,#0a1a2e);border:1px solid var(--accent);border-radius:10px;padding:14px 18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.dleft{font-size:12px;color:var(--muted);font-family:var(--mono);}
+.dleft span{display:block;font-size:11px;color:var(--accent);margin-top:2px;}
+.dright{text-align:right;}
+.damt{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--accent);line-height:1;}
+.dsub{font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--mono);}
+.srow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+@media(max-width:500px){.srow{grid-template-columns:1fr 1fr;}}
+.sbox{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;}
+.slabel{font-size:9px;letter-spacing:2px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;}
+.sval{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:4px;color:var(--accent);}
+.sval.warn{color:var(--yellow);}.sval.good{color:var(--green);}
+.pselrow{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.pselbtn{flex:1;min-width:70px;background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:9px;padding:6px 4px;border-radius:6px;cursor:pointer;text-align:center;}
+.pselbtn.active{border-color:var(--accent);color:var(--accent);}
+/* wydajność box */
+.wyd-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;}
+.wyd-bar-wrap{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:8px 0 4px;}
+.wyd-bar{height:100%;border-radius:4px;transition:width .4s;}
+.wyd-pct{font-family:var(--mono);font-size:20px;font-weight:700;}
+/* formularz */
+.fpanel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;}
+.frow{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.fg{display:flex;flex-direction:column;gap:4px;flex:1;min-width:90px;}
+.fg label{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;}
+.fg input,.fg select{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:7px 9px;border-radius:6px;outline:none;width:100%;}
+.fg input:focus,.fg select:focus{border-color:var(--accent);}
+.fg select option{background:var(--panel);}
+.fg textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 9px;border-radius:6px;outline:none;resize:vertical;min-height:56px;width:100%;}
+.fg textarea:focus{border-color:var(--accent);}
+/* pozycje — układ pionowy (karta per pozycja) */
+.poz-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;position:relative;}
+.poz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.poz-num{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;}
+.poz-suma-val{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--accent);}
+.poz-del{background:none;border:1px solid var(--border);color:var(--red);padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:1px;}
+.poz-r1{margin-bottom:8px;}
+.poz-r2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;}
+.poz-r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.pf{display:flex;flex-direction:column;gap:4px;}
+.pf-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.pf-in{background:var(--panel);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:14px;padding:9px 10px;border-radius:6px;outline:none;width:100%;}
+.pf-in:focus{border-color:var(--accent);}
+.pf-in.ro{background:#0a1520;color:var(--accent);font-weight:700;cursor:default;}
+.bdel{background:none;border:1px solid var(--border);color:var(--red);width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.badd{background:none;border:1px dashed var(--border);color:var(--muted);padding:7px 14px;border-radius:6px;cursor:pointer;font-family:var(--mono);font-size:11px;width:100%;margin-bottom:10px;}
+.egrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+@media(max-width:500px){.egrid{grid-template-columns:1fr;}}
+.urow{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.ubtn{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:6px;cursor:pointer;}
+.ubtn.active{border-color:var(--accent2);color:var(--accent2);background:rgba(255,107,53,.08);}
+.dres{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.rbrt{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--green);}
+.rnet{font-family:var(--mono);font-size:15px;color:var(--yellow);margin-top:5px;}
+.rbrk{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;line-height:1.8;}
+.bsub{width:100%;background:var(--accent);color:#000;border:none;padding:12px;border-radius:8px;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;text-transform:uppercase;}
+/* historia */
+.month-block{margin-bottom:22px;}
+.month-header{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.month-header:hover{border-color:var(--accent);}
+.mh-name{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:2px;}
+.mh-brt{font-size:14px;color:var(--green);font-weight:700;font-family:var(--mono);}
+.month-entries{display:none;}.month-entries.open{display:block;}
+.month-summary{background:linear-gradient(135deg,#0d2137,#0a1a2e);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:6px;font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;}
+.ms-item span{color:var(--accent);}
+.hcard{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:5px;}
+.hdate{font-family:var(--mono);font-size:12px;color:var(--accent);}
+.hmeta{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px;}
+.htotal{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--green);}
+.hnetto{font-family:var(--mono);font-size:11px;color:var(--yellow);}
+.hdet{margin-top:8px;border-top:1px solid var(--border);padding-top:8px;font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.8;white-space:pre-wrap;}
+.bact{background:none;cursor:pointer;font-size:14px;width:32px;height:32px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.bact.e{border:1px solid var(--accent);}.bact.d{border:1px solid var(--red);}
+/* roczne */
+.year-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px;}
+.year-title{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:12px;}
+.chart-wrap{display:flex;align-items:flex-end;gap:3px;height:80px;margin-bottom:4px;}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.chart-bar{width:100%;border-radius:3px 3px 0 0;min-height:2px;}
+.chart-lbl{font-family:var(--mono);font-size:8px;color:var(--muted);text-align:center;}
+.chart-val{font-family:var(--mono);font-size:8px;color:var(--accent);text-align:center;white-space:nowrap;}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+@media(max-width:500px){.stats-grid{grid-template-columns:1fr 1fr;}}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px;text-align:center;}
+.stat-label{font-size:9px;color:var(--muted);font-family:var(--mono);letter-spacing:1px;}
+.stat-val{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent);margin-top:4px;}
+/* wypłaty rzeczywiste */
+.wy-years{display:flex;gap:6px;margin-bottom:10px;}
+.wy-yb{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:12px;padding:6px;border-radius:6px;cursor:pointer;}
+.wy-yb.on{border-color:var(--yellow);color:var(--yellow);}
+.wy-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;}
+.wy-row{display:flex;align-items:center;gap:5px;min-width:0;}
+.wy-m{font-family:var(--mono);font-size:10px;color:var(--muted);width:30px;flex-shrink:0;}
+.wy-row .pin{flex:1;width:0;min-width:0;padding:5px 6px;font-size:12px;}
+.wy-d{font-family:var(--mono);font-size:9px;width:34px;text-align:right;flex-shrink:0;}
+.wy-bon{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.wy-bon .wy-m{width:auto;}
+.wy-bon .pin{flex:1;width:0;min-width:0;}
+.wy-cmp{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:10px;line-height:1.7;}
+.wy-cmp b{color:var(--text);font-weight:700;}
+/* kwitki */
+.kw-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;margin-bottom:8px;}
+.kw-f{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.kw-f span{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;}
+.kw-f .pin{width:100%;min-width:0;box-sizing:border-box;}
+.kw-sec{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--accent);margin:8px 0 6px;}
+.kw-res{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7;margin-top:8px;border-top:1px solid var(--border);padding-top:8px;}
+.kw-res b{color:var(--text);}
+.kw-chk{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;}
+.kw-ta{width:100%;box-sizing:border-box;min-height:70px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;border-radius:6px;padding:6px;}
+.kw-btn{background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:6px;cursor:pointer;margin:6px 6px 0 0;}
+.kw-tab{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10px;margin-top:8px;}
+.kw-tab td,.kw-tab th{padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;}
+.kw-tab th{color:var(--muted);font-weight:400;}
+.kw-tab td:first-child,.kw-tab th:first-child{text-align:left;}
+/* katalog produktów */
+.kat-sug{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 8px;}
+.kat-chip{background:var(--bg);border:1px solid var(--green);color:var(--green);font-family:var(--mono);font-size:11px;padding:4px 8px;border-radius:12px;cursor:pointer;}
+.kat-chip.alt{border-color:var(--border);color:var(--muted);}
+.kat-info{font-family:var(--mono);font-size:10px;color:var(--muted);width:100%;}
+.kat-row{border-bottom:1px solid var(--border);padding:7px 0;}
+.kat-top{display:flex;gap:6px;align-items:center;}
+.kat-key{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:78px;}
+.kat-row .pin{min-width:0;width:0;flex:1;padding:5px 6px;}
+.kat-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.kat-sub select{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:10px;border-radius:5px;padding:2px;max-width:150px;}
+/* intro po ekranie startowym: ta sama ikona na tym samym tle, potem płynnie znika */
+#intro{position:fixed;inset:0;background:#121920;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
+#intro img{width:min(61vw,260px);height:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .45s ease;}
+@media (display-mode: standalone){#intro{display:flex;}}
+#intro.out{opacity:0;pointer-events:none;}
+#intro.out img{transform:scale(.55);opacity:0;}
+/* produkty / uruchomienia */
+.pr-row{border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--panel);}
+.pr-head{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;}
+.pr-key{font-family:var(--mono);font-size:12px;color:var(--accent);min-width:74px;}
+.pr-name{flex:1;min-width:0;font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-st{font-family:var(--mono);font-size:11px;color:var(--green);}
+.pr-badge{font-family:var(--mono);font-size:10px;color:var(--yellow);}
+.pr-body{padding:4px 10px 10px;border-top:1px solid var(--border);}
+.ur-card{border:1px solid var(--border);border-radius:6px;padding:8px;margin-top:8px;background:var(--bg);}
+.ur-top{font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:4px;}
+.ur-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+.ur-grid b{color:var(--text);font-weight:400;font-size:11px;}
+.ur-kom{font-size:11px;color:var(--text);margin-top:5px;white-space:pre-wrap;}
+.ur-foto{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;}
+.ur-foto img{width:64px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border);cursor:pointer;}
+.ur-f{background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:10px;margin-bottom:12px;}
+.ur-f .kw-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+.ur-f .kw-grid.g2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.ur-f textarea{width:100%;box-sizing:border-box;min-height:60px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px;font-family:var(--body);font-size:12px;}
+#ur-lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9998;display:flex;align-items:center;justify-content:center;}
+#ur-lb img{max-width:100%;max-height:100%;}
+.pr-body .kat-top .pin{min-width:0;width:0;flex:1;padding:5px 6px;}
+.kat-chip.ust{border-color:var(--yellow);color:var(--yellow);}
+/* ustawienia */
+.spanel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:500px){.sgrid{grid-template-columns:1fr;}}
+.prog-row{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;}
+.pin{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:6px 8px;border-radius:6px;outline:none;}
+.pin:focus{border-color:var(--accent);}
+.bdel-sm{background:none;border:1px solid var(--border);color:var(--red);width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.month-switcher{display:flex;align-items:center;gap:8px;margin-bottom:14px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 12px;}
+.ms-btn{background:none;border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:14px;width:30px;height:30px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.ms-btn:hover{border-color:var(--accent);color:var(--accent);}
+.ms-cur{flex:1;text-align:center;font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:2px;}
+.empty{text-align:center;padding:30px;color:var(--muted);font-family:var(--mono);font-size:12px;}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
+input[type=color]{padding:2px;height:30px;cursor:pointer;}
+
+/* ===== wygląd 2026-12: kolory i krój z ikony (granat + pomarańcz), jedna rodzina Archivo ===== */
+:root{
+  --bg:#121920;--panel:#1a232d;--panel2:#212c38;--border:#2c3a49;
+  --accent:#f7941d;--accent2:#5fc1d6;--green:#8fd16a;--yellow:#f6c945;--red:#ff6b5e;--purple:#b9a2ff;
+  --text:#e8edf2;--muted:#8a9aac;
+  --mono:'Archivo','Arial Narrow',Arial,sans-serif;--body:'Archivo',Arial,sans-serif;
+}
+html{-webkit-text-size-adjust:100%;}
+body{font-stretch:92%;font-variant-numeric:tabular-nums;line-height:1.35;background:var(--bg);}
+*{letter-spacing:normal;}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 16px;}
+.logo{font-size:20px;font-weight:850;font-stretch:118%;color:var(--text);letter-spacing:-.01em;}
+.mbadge{font-size:12px;font-weight:600;color:var(--text);background:var(--panel);border-color:var(--border);padding:5px 12px;}
+.app{padding:14px 14px 90px;}
+/* zakładki: pasek jak przełącznik na panelu maszyny */
+.tabs{background:var(--panel);border-radius:10px;padding:3px;gap:0;}
+.tbtn{font-size:13px;font-weight:600;font-stretch:85%;text-transform:none;color:var(--muted);padding:9px 11px;border-radius:7px;}
+.tbtn.active{background:var(--accent);color:#1a1206;font-weight:800;}
+/* nagłówki sekcji: krótkie, bez szerokiego rozstrzelenia */
+.stitle{font-size:11px;font-weight:700;font-stretch:80%;color:var(--muted);letter-spacing:.06em;margin:18px 0 8px;}
+.tc>.stitle:first-child,.fpanel>.stitle:first-child,.spanel>.stitle:first-child{margin-top:0;}
+.stitle::after{background:var(--border);}
+.month-switcher{background:transparent;border:none;padding:0 0 4px;}
+.ms-btn{width:36px;height:36px;border-radius:50%;background:var(--panel);font-size:12px;}
+.ms-cur{font-size:17px;font-weight:800;font-stretch:110%;color:var(--text);letter-spacing:.02em;}
+/* karty: duże panele 10px, elementy w środku 6px */
+.pcard,.sbox,.wyd-box,.year-card,.hcard,.month-header,.pr-row{border-radius:10px;background:var(--panel);}
+.stat-box,.poz-card,.dres,.ur-card{border-radius:8px;}
+.plabel{font-size:12px;font-weight:600;}
+.pvalue{font-size:21px;font-weight:800;font-stretch:105%;}
+.ptrack{height:6px;border-radius:3px;background:var(--panel2);}
+.psub{font-size:11px;}
+.slabel{font-size:11px;font-weight:600;font-stretch:85%;letter-spacing:.03em;}
+.sval{font-size:20px;font-weight:800;margin-top:2px;}
+.sbox{padding:10px 8px;}
+.pselbtn{font-size:12px;font-weight:700;font-stretch:72%;padding:8px 4px;border-radius:7px;background:var(--panel);}
+.pselbtn.active{background:rgba(247,148,29,.12);}
+/* potrzebna dniówka: jedyny „głośny” element — pomarańczowa płyta jak klawisz z ikony */
+.dban{background:var(--accent);border:none;border-radius:14px;padding:16px 18px;color:#1a1206;position:relative;overflow:hidden;}
+.dban::before{content:'';position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;border:10px solid rgba(26,18,6,.13);}
+.dleft{color:#1a1206;font-size:13px;font-weight:800;font-stretch:85%;letter-spacing:.04em;position:relative;}
+.dleft span{color:rgba(26,18,6,.7);font-size:13px;font-weight:600;letter-spacing:0;margin-top:3px;}
+.dright{position:relative;}
+.damt{color:#1a1206;font-size:32px;font-weight:900;font-stretch:100%;white-space:nowrap;letter-spacing:-.02em;}
+.dsub{color:rgba(26,18,6,.72);font-size:12px;font-weight:600;}
+.wyd-pct{font-size:24px;font-weight:800;}
+.wyd-bar-wrap{background:var(--panel2);}
+/* formularze */
+.fpanel,.spanel{background:var(--panel);border-radius:12px;padding:14px;}
+.fg label,.pf-lbl{font-size:11px;font-weight:600;font-stretch:72%;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fg input,.fg select,.fg textarea,.pf-in,.pin,.kw-ta{background:var(--bg);border-color:var(--border);font-size:14px;font-stretch:88%;padding:8px 9px;border-radius:7px;}
+.pin{font-size:13px;}
+.wy-row .pin,.kat-row .pin,.pr-body .kat-top .pin{font-size:13px;}
+.pf-in.ro{background:var(--panel2);color:var(--accent);}
+.poz-card{background:var(--bg);}
+.poz-num{font-size:11px;font-weight:700;letter-spacing:.05em;}
+.poz-suma-val{font-size:18px;font-weight:800;}
+.badd{border-radius:8px;font-size:13px;font-weight:600;padding:10px 14px;}
+.ubtn{font-size:13px;border-radius:7px;padding:7px 12px;}
+.ubtn.active{border-color:var(--accent);color:var(--accent);background:rgba(247,148,29,.1);}
+.dres{background:var(--bg);}
+.rbrt{font-size:28px;font-weight:900;font-stretch:110%;}
+.rnet{font-size:17px;font-weight:700;}
+.rbrk{font-size:12px;line-height:1.7;}
+.bsub{background:var(--accent);color:#1a1206;font-size:15px;font-weight:800;font-stretch:90%;letter-spacing:.06em;padding:14px;border-radius:10px;}
+.kw-btn{font-size:12px;font-weight:700;font-stretch:88%;padding:8px 12px;border-radius:8px;}
+.kat-chip{font-size:12px;border-radius:14px;padding:5px 10px;}
+/* historia */
+.mh-name{font-size:15px;font-weight:800;font-stretch:108%;color:var(--text);letter-spacing:.02em;}
+.mh-brt{font-size:16px;font-weight:800;}
+.month-summary{background:var(--panel2);border:none;border-radius:8px;font-size:12px;}
+.hdate{font-size:14px;font-weight:700;color:var(--text);}
+.hmeta{font-size:12px;}
+.htotal{font-size:17px;font-weight:800;}
+.hnetto{font-size:12px;}
+.hdet{font-size:12px;}
+.bact{border-radius:8px;width:36px;height:36px;}
+.bact.e{border-color:var(--border);}
+/* roczne i reszta drobnych tekstów — minimum 10px, żeby dało się czytać na telefonie */
+.year-title{font-size:12px;font-weight:700;letter-spacing:.04em;}
+.chart-lbl,.chart-val{font-size:10px;}
+.chart-bar{border-radius:3px 3px 0 0;}
+.stat-label{font-size:11px;font-weight:600;}
+.stat-val{font-size:16px;font-weight:800;}
+.wy-m,.wy-cmp,.kw-res,.kw-chk,.kat-info{font-size:12px;}
+.wy-d,.kw-f span,.kat-sub,.kw-tab,.ur-grid{font-size:11px;}
+.kw-sec{font-size:11px;font-weight:800;letter-spacing:.06em;}
+.wy-yb{border-radius:8px;font-size:13px;font-weight:700;padding:8px;}
+.wy-yb.on{border-color:var(--accent);color:var(--accent);}
+.pr-head{padding:11px 12px;}
+.pr-key{font-size:14px;font-weight:800;}
+.pr-name{font-size:14px;}
+.pr-st{font-size:13px;font-weight:700;}
+.ur-top{font-size:12px;font-weight:700;}
+.ur-grid b{font-size:13px;font-weight:600;}
+.ur-f{border-radius:12px;}
+.empty{font-size:14px;}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
+</style>
+</head>
+<body>
+<div id="intro"><img src="icon-r-512.png" alt=""></div>
+<header>
+  <div class="logo">Akordomat</div>
+  <div class="mbadge" id="mbadge" onclick="goTab(4)">—</div>
+</header>
+<div class="app">
+  <div class="tabs">
+    <button class="tbtn active" id="tb0" onclick="goTab(0)">Dashboard</button>
+    <button class="tbtn" id="tb1" onclick="goTab(1)">+ Wpis</button>
+    <button class="tbtn" id="tb5" onclick="goTab(5)">Produkty</button>
+    <button class="tbtn" id="tb2" onclick="goTab(2)">Historia</button>
+    <button class="tbtn" id="tb3" onclick="goTab(3)">Roczne</button>
+    <button class="tbtn" id="tb4" onclick="goTab(4)">Ustawienia</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="t0" class="tc active">
+    <div class="month-switcher">
+      <button class="ms-btn" onclick="prevMonth()">◀</button>
+      <div class="ms-cur" id="ms-cur">—</div>
+      <button class="ms-btn" onclick="nextMonth()">▶</button>
+    </div>
+    <div class="stitle">Cel aktywny</div>
+    <div class="pselrow" id="pselrow"></div>
+    <div class="stitle">Postęp do progów</div>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="dban">
+      <div class="dleft">POTRZEBNA DNIÓWKA<span id="dcel">cel: —</span></div>
+      <div class="dright"><div class="damt" id="damt">— zł</div><div class="dsub" id="dsub">—</div></div>
+    </div>
+    <div class="stitle">Miesiąc w liczbach</div>
+    <div class="srow">
+      <div class="sbox"><div class="slabel">Brutto</div><div class="sval" id="svbrt">0 zł</div></div>
+      <div class="sbox"><div class="slabel">Netto</div><div class="sval warn" id="svnet">0 zł</div></div>
+      <div class="sbox"><div class="slabel">Dni przepr.</div><div class="sval" id="svdni">0</div></div>
+      <div class="sbox"><div class="slabel">Śr. dniówka</div><div class="sval" id="svsrd">— zł</div></div>
+    </div>
+    <div class="stitle">Rozbicie zarobków</div>
+    <div class="srow" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+      <div class="sbox"><div class="slabel">Akord + uruch.</div><div class="sval" id="sv-akord" style="color:var(--green)">0 zł</div></div>
+      <div class="sbox"><div class="slabel">Przestoje płatne</div><div class="sval" id="sv-przestoje" style="color:var(--yellow)">0 zł</div></div>
+    </div>
+    <div class="srow" style="grid-template-columns:1fr 1fr;margin-bottom:4px;">
+      <div class="sbox"><div class="slabel">Urlop</div><div class="sval" id="sv-urlop" style="color:var(--accent)">0 zł</div></div>
+      <div class="sbox"><div class="slabel">Dodatki / Bonusy</div><div class="sval" id="sv-dodatki" style="color:var(--purple)">0 zł</div></div>
+    </div>
+    <div class="stitle" id="wyd-title">Wydajność miesiąca</div>
+    <div class="wyd-box" id="wyd-dash"></div>
+    <div class="stitle">Rozliczenie z kwitków</div>
+    <div id="kw-area"></div>
+  </div>
+
+  <!-- WPIS -->
+  <div id="t1" class="tc">
+    <div class="fpanel">
+      <div class="stitle">Dane dnia</div>
+      <div class="frow">
+        <div class="fg" style="flex:1.5"><label>Data</label><input type="date" id="fData"></div>
+        <div class="fg"><label>Czas pracy</label><input type="text" id="fCzas" placeholder="8:00"></div>
+        <div class="fg"><label>Typ</label>
+          <select id="fTyp">
+            <option value="A">Akord (A)</option>
+            <option value="G">Godzinówka (G)</option>
+            <option value="URL">Urlop (URL)</option>
+            <option value="SW">Siła wyższa (50%)</option>
+            <option value="BON">Bonus / Premia</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- AKORD -->
+      <div id="sA">
+        <div class="stitle">Pozycje akordowe</div>
+        <div id="poz"></div>
+        <button class="badd" id="bAddPoz">+ dodaj pozycję</button>
+        <div id="wyd-prev" style="display:none" class="wyd-box">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px;">PODGLĄD WYDAJNOŚCI DNIA</div>
+          <div class="wyd-pct" id="wyd-pct-val">—</div>
+          <div class="wyd-bar-wrap"><div class="wyd-bar" id="wyd-bar-prev" style="width:0%"></div></div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--muted)" id="wyd-info-prev"></div>
+        </div>
+      </div>
+
+      <!-- GODZINÓWKA -->
+      <div id="sG" style="display:none">
+        <div class="frow"><div class="fg"><label>Stawka godzinowa</label><input type="number" id="fStG" step="0.01"></div></div>
+      </div>
+
+      <!-- URLOP -->
+      <div id="sURL" style="display:none">
+        <div class="frow"><div class="fg"><label>Stawka urlopowa</label><input type="number" id="fStURL" step="0.01"><div id="fStURLinfo" style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:3px"></div></div></div>
+      </div>
+
+      <!-- BONUS -->
+      <div id="sBON" style="display:none">
+        <div class="frow">
+          <div class="fg"><label>Kwota brutto</label><input type="number" id="fBonKwota" step="0.01" placeholder="np. 500,00"></div>
+          <div class="fg"><label>Opis</label><input type="text" id="fBonOpis" placeholder="np. Premia kwartalna"></div>
+        </div>
+      </div>
+
+      <!-- DODATKI — nocny, sobota -->
+      <div id="sDodatki">
+        <div class="stitle">Dodatki</div>
+        <div class="egrid">
+          <div class="fg"><label>Nocny (h)</label><input type="text" id="fDodN" placeholder="0:00"></div>
+          <div class="fg"><label>Sobota</label>
+            <select id="fDodS"><option value="0">Nie</option><option value="1">Tak (+200 zł)</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="stitle">Wynik dnia</div>
+      <div class="dres">
+        <div>
+          <div style="font-size:10px;color:var(--muted);font-family:var(--mono)">BRUTTO</div>
+          <div class="rbrt" id="rBrt">0,00 zł</div>
+          <div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:6px" id="rNetL">NETTO (~73%)</div>
+          <div class="rnet" id="rNet">0,00 zł</div>
+        </div>
+        <div class="rbrk" id="rBrk"></div>
+      </div>
+      <button class="bsub" id="bSave">ZAPISZ WPIS</button>
+    </div>
+  </div>
+
+  <!-- HISTORIA -->
+  <div id="t2" class="tc">
+    <div class="stitle">Historia — wszystkie miesiące</div>
+    <div id="hlist"></div>
+  </div>
+
+  <!-- ROCZNE -->
+  <div id="t3" class="tc">
+    <div class="stitle">Statystyki roczne</div>
+    <div id="roczne-area"></div>
+  </div>
+
+  <!-- PRODUKTY: katalog + dziennik uruchomień -->
+  <div id="t5" class="tc">
+    <div class="stitle">Produkty i uruchomienia</div>
+    <input class="pin" id="prSzukaj" placeholder="szukaj numeru albo nazwy…" style="width:100%;box-sizing:border-box;margin-bottom:6px">
+    <button class="kw-btn" id="prNowe" style="margin:0 0 10px">+ NOWE URUCHOMIENIE</button>
+    <div id="pr-form"></div>
+    <div id="pr-lista"></div>
+  </div>
+
+  <!-- USTAWIENIA -->
+  <div id="t4" class="tc">
+    <div class="spanel">
+      <div class="stitle">Aktywny miesiąc</div>
+      <div class="sgrid">
+        <div class="fg"><label>Miesiąc / rok</label><input type="month" id="sMonth"></div>
+        <div class="fg"><label>Dni pracujących</label><input type="number" id="sDni"></div>
+      </div>
+      <div style="margin-top:6px;font-family:var(--mono);font-size:10px;color:var(--muted);">ℹ Zmiana miesiąca nie usuwa danych.</div>
+    </div>
+    <div class="spanel">
+      <div class="stitle">Progi zarobkowe</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:8px;">NAZWA | NETTO | BRUTTO | KOLOR</div>
+      <div id="progi-lista"></div>
+      <button class="badd" style="margin-top:6px" onclick="addProg()">+ dodaj próg</button>
+    </div>
+    <div class="spanel">
+      <div class="stitle">Stawki domyślne</div>
+      <div class="sgrid">
+        <div class="fg"><label>Godzinowa</label><input type="number" id="stG" step="0.01"></div>
+        <div class="fg"><label>Urlopowa</label><input type="number" id="stURL" step="0.01"></div>
+        <div class="fg"><label>Nocna (gdy brak płacy min.)</label><input type="number" id="stN" step="0.01"></div>
+        <div class="fg"><label>Sobotni</label><input type="number" id="stS" step="1"></div>
+        <div class="fg"><label>Maszyna PEX (zł/h)</label><input type="number" id="stPEX" step="0.01"></div>
+        <div class="fg"><label>Tool Factory (zł/h)</label><input type="number" id="stTF" step="0.01"></div>
+      </div>
+    </div>
+    <button class="bsub" onclick="saveSett()">ZAPISZ USTAWIENIA</button>
+    <div class="spanel" style="margin-top:14px">
+      <div class="stitle">Płaca minimalna (dodatek nocny)</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px;">Dodatek nocny = płaca minimalna / (dni pracujące × 8 h) × 20%. Na nowy rok dopisz kwotę z rozporządzenia.</div>
+      <div id="pm-lista"></div>
+      <div id="pm-info" style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-top:6px"></div>
+    </div>
+    <div class="spanel" style="margin-top:14px">
+      <div class="stitle">Kopia zapasowa</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:8px;">Dane są tylko w tej przeglądarce. Zapisuj kopię co jakiś czas, np. na Dysk.</div>
+      <label class="kw-chk" style="margin-bottom:6px"><input type="checkbox" id="kopiaFoto" checked> razem ze zdjęciami uruchomień</label>
+      <button class="kw-btn" id="bExport">📤 UDOSTĘPNIJ (np. Dysk)</button>
+      <button class="kw-btn" id="bPobierz">💾 POBIERZ PLIK</button>
+      <button class="kw-btn" id="bImport" style="border-color:var(--yellow);color:var(--yellow)">📂 WCZYTAJ KOPIĘ</button>
+      <input type="file" id="fImport" accept=".json,.txt,application/json,text/plain" style="display:none">
+      <div id="kopia-info" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
+    </div>
+    <div class="spanel" style="margin-top:14px">
+      <div class="stitle" style="color:var(--red)">Reset</div>
+      <button class="bsub" style="background:transparent;color:var(--red);border:1px solid var(--red);margin-bottom:8px" onclick="resetMonth()">WYCZYŚĆ BIEŻĄCY MIESIĄC</button><br>
+      <button class="bsub" style="background:#2a0a0a;color:var(--red);border:1px solid var(--red);margin-top:8px" onclick="resetAll()">WYCZYŚĆ WSZYSTKIE DANE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var NETTO=0.73;
+
+var S={
+  currentMonth:'',
+  settings:{
+    progi:[
+      {id:'dop',  name:'DOPUSZCZAJĄCY',netto:3595, brutto:4790, color:'#ef476f'},
+      {id:'dost', name:'DOSTATECZNY',  netto:4179, brutto:5647, color:'#ffd166'},
+      {id:'dobry',name:'DOBRY',        netto:5000, brutto:6506, color:'#00e5ff'},
+      {id:'bdb',  name:'BARDZO DOBRY', netto:6000, brutto:8317, color:'#39d98a'}
+    ],
+    stawki:{godzinowa:21.10,urlopowa:35,nocna:5.72,sobota:200}
+  },
+  miesiac:{}
+};
+var fUruch=0,fPoz=[{opis:'',stawka:'',ilosc:'',norma:'',wyk:''}],editId=null;
+
+// ── HELPERS ──
+function curM(){return S.currentMonth;}
+function getMiesiac(m){if(!S.miesiac[m])S.miesiac[m]={dni:22,wpisy:[],activeProg:''};return S.miesiac[m];}
+function curProg(){return getMiesiac(curM()).activeProg||S.settings.progi[S.settings.progi.length-1].id;}
+function setActiveProg(id){getMiesiac(curM()).activeProg=id;persist();renderDash();}
+function getProgi(){return S.settings.progi||[];}
+function getProgById(id){return getProgi().find(function(p){return p.id===id;})||getProgi()[getProgi().length-1];}
+function nettoWsp(p){var np=nettoZPaska();if(np)return np.w;return(p&&p.brutto>0)?p.netto/p.brutto:NETTO;}
+// Netto liczone z faktycznego brutto, niezależnie od wybranego celu:
+// progi (brutto -> netto) tworzą tabelę, między nimi liniowo; poniżej pierwszego progu jego współczynnik,
+// powyżej ostatniego przyrost jak między dwoma ostatnimi progami.
+function nettoZBrutto(brt){
+  var np=nettoZPaska();if(np)return brt*np.w;
+  var pts=getProgi().filter(function(p){return p.brutto>0&&p.netto>0;}).map(function(p){return[p.brutto,p.netto];})
+    .sort(function(a,b){return a[0]-b[0];});
+  if(!pts.length)return brt*NETTO;
+  if(brt<=pts[0][0])return brt*pts[0][1]/pts[0][0];
+  for(var i=1;i<pts.length;i++){
+    if(brt<=pts[i][0]){var a=pts[i-1],b=pts[i];return a[1]+(brt-a[0])*(b[1]-a[1])/(b[0]-a[0]);}
+  }
+  var L=pts[pts.length-1],P=pts.length>1?pts[pts.length-2]:[0,0];
+  return L[1]+(brt-L[0])*(L[1]-P[1])/(L[0]-P[0]);
+}
+function parseH(s){
+  if(!s)return 0;
+  s=String(s).trim();
+  if(s.indexOf(':')>=0){
+    var p=s.split(':');
+    return(parseInt(p[0])||0)+(parseInt(p[1])||0)/60;
+  }
+  var v=parseFloat(s)||0;
+  // bez dwukropka: jeśli ≤ 90 traktuj jako minuty, inaczej godziny
+  return v<=90?v/60:v;
+}
+function fmt(n){return(Math.round(n*100)/100).toFixed(2).replace('.',',');}
+// kwota pozycji jak na wykazie: do 3 miejsc po przecinku, bez zaokrąglania do groszy
+function fmt3(n){var r=Math.round(n*1000)/1000;return(Math.abs(r*100-Math.round(r*100))<1e-6?r.toFixed(2):r.toFixed(3)).replace('.',',');}
+function bruttoSum(m){m=m||curM();return getMiesiac(m).wpisy.reduce(function(a,w){return a+(m>=LIVE_OD?liczWpis(w,m).total:(w.total||0));},0);}
+function dniP(m){return getMiesiac(m||curM()).wpisy.filter(function(w){return w.typ!=='BON';}).length;}
+function dniPoz(){return Math.max(0,getMiesiac(curM()).dni-dniP());}
+function monthLabel(m){if(!m)return'—';return new Date(m+'-01').toLocaleDateString('pl-PL',{month:'long',year:'numeric'}).toUpperCase();}
+function todayMonth(){return new Date().toISOString().slice(0,7);}
+
+// ── WYDAJNOŚĆ ──
+// liczona z pozycji: suma wyk / suma normaEfekt * 100
+// normaEfekt = norma * (efektywnyczas / 8)
+function calcWydDnia(wpis){
+  var totalNormaEfekt=0,totalSzt=0,hasData=false;
+  (wpis.pozycje||[]).forEach(function(p){
+    var cykle=parseFloat(p.norma)||0;
+    var gniazda=parseFloat(p.gniazda)||1;
+    var szt=parseFloat(p.ilosc)||0;
+    var czas=parseH(p.czas)||0;
+    var przP=parseH(p.przP)||0;
+    var przA=parseH(p.przA)||0;
+    var efekt=Math.max(0,czas-przP-przA);
+    var sztH=cykle*gniazda;
+    if(sztH>0&&szt>0&&efekt>0){
+      totalNormaEfekt+=sztH*efekt;
+      totalSzt+=szt;
+      hasData=true;
+    }
+  });
+  if(!hasData)return null;
+  var pct=Math.round(totalSzt/totalNormaEfekt*100);
+  return{pct:pct,totalNorma:Math.round(totalNormaEfekt),totalWyk:totalSzt};
+}
+
+function wydColor(pct){return pct>=110?'#b48eff':pct>=100?'#39d98a':pct>=90?'#ffd166':'#ef476f';}
+function wydLabel(pct){return pct>=120?'⚡ WYBITNA':pct>=110?'🏆 PONADNORMA':pct>=100?'✅ NORMA':pct>=90?'🔶 PRAWIE NORMA':'🔴 PONIŻEJ NORMY';}
+
+function calcWydMiesiaca(m){
+  var wpisy=getMiesiac(m||curM()).wpisy;
+  var days=wpisy.filter(function(w){return calcWydDnia(w)!==null;});
+  if(!days.length)return null;
+  var s=0;days.forEach(function(w){s+=calcWydDnia(w).pct;});
+  return Math.round(s/days.length);
+}
+
+function renderWydBox(el,m){
+  var avg=calcWydMiesiaca(m);
+  if(avg===null){
+    el.innerHTML='<div style="font-family:var(--mono);font-size:11px;color:var(--muted);">Brak danych — wypełnij NORMA/h w pozycjach akordowych.</div>';
+    return;
+  }
+  var col=wydColor(avg),days=getMiesiac(m).wpisy.filter(function(w){return calcWydDnia(w)!==null;}).length;
+  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'+
+    '<div style="font-family:var(--mono);font-size:10px;color:var(--muted);">ŚREDNIA ('+days+' dni z danymi)</div>'+
+    '<div style="font-family:var(--mono);font-size:11px;color:'+col+'">'+wydLabel(avg)+'</div></div>'+
+    '<div class="wyd-pct" style="color:'+col+'">'+avg+'%</div>'+
+    '<div class="wyd-bar-wrap"><div class="wyd-bar" style="width:'+Math.min(avg,150)+'%;background:'+col+';max-width:100%"></div></div>'+
+    '<div style="font-family:var(--mono);font-size:10px;color:var(--muted)">Wydajność = SZT / (CYKLE × GNIAZDA × (CZAS − PRZERWA − AWARIA))</div>';
+}
+
+// ── PERSIST / LOAD ──
+function persist(){try{localStorage.setItem('akord4',JSON.stringify(S));}catch(e){}}
+
+function loadState(){
+  try{
+    var raw=localStorage.getItem('akord4');
+    if(!raw)return;
+    var p=JSON.parse(raw);
+    if(!p)return;
+    // nowy format z miesiac{}
+    if(p.miesiac){
+      S=p;
+      // migracja progów z object na array
+      if(p.settings&&p.settings.progi&&!Array.isArray(p.settings.progi)){
+        var op=p.settings.progi,ob=p.settings.progiBrt||{};
+        S.settings.progi=[
+          {id:'dop',  name:'DOPUSZCZAJĄCY',netto:op.dop||3595, brutto:ob.dop||4790, color:'#ef476f'},
+          {id:'dost', name:'DOSTATECZNY',  netto:op.dost||4179,brutto:ob.dost||5647,color:'#ffd166'},
+          {id:'dobry',name:'DOBRY',        netto:op.dobry||5000,brutto:ob.dobry||6506,color:'#00e5ff'},
+          {id:'bdb',  name:'BARDZO DOBRY', netto:op.bdb||6000, brutto:ob.bdb||8317, color:'#39d98a'}
+        ];
+        delete S.settings.progiBrt;
+      }
+      // dodaj pola norma/wyk do starych pozycji
+      Object.keys(S.miesiac).forEach(function(m){
+        (S.miesiac[m].wpisy||[]).forEach(function(w){
+          (w.pozycje||[]).forEach(function(poz){
+            if(poz.norma===undefined)poz.norma='';
+            if(poz.czas===undefined)poz.czas=poz.wyk||'';
+            if(poz.gniazda===undefined)poz.gniazda='';
+            if(poz.przP===undefined)poz.przP='';
+            if(poz.przA===undefined)poz.przA='';
+            if(poz.uruch===undefined)poz.uruch=0;
+            if(poz.awDesc===undefined)poz.awDesc='';
+            delete poz.wyk;
+          });
+          // migracja globalnego uruchomienia do pierwszej pozycji
+          if(w.uruch&&w.pozycje&&w.pozycje.length>0&&!w.pozycje[0].uruch){
+            w.pozycje[0].uruch=w.uruch;
+          }
+          if(w.awDesc===undefined)w.awDesc='';
+          if(w.bonKwota===undefined)w.bonKwota=0;
+          if(w.bonOpis===undefined)w.bonOpis='';
+        });
+      });
+      persist();return;
+    }
+    // stary format (przed wieloma miesiącami)
+    if(p.settings){
+      var op=p.settings.progi||{},ob=p.settings.progiBrt||{};
+      S.settings.progi=[
+        {id:'dop',  name:'DOPUSZCZAJĄCY',netto:op.dop||3595, brutto:ob.dop||4790, color:'#ef476f'},
+        {id:'dost', name:'DOSTATECZNY',  netto:op.dost||4179,brutto:ob.dost||5647,color:'#ffd166'},
+        {id:'dobry',name:'DOBRY',        netto:op.dobry||5000,brutto:ob.dobry||6506,color:'#00e5ff'},
+        {id:'bdb',  name:'BARDZO DOBRY', netto:op.bdb||6000, brutto:ob.bdb||8317, color:'#39d98a'}
+      ];
+      S.settings.stawki=p.settings.stawki||S.settings.stawki;
+      var m=p.settings.month||'2026-04';
+      var wpisy=(p.wpisy||[]).map(function(w){
+        (w.pozycje||[]).forEach(function(poz){
+          if(poz.norma===undefined)poz.norma='';
+          if(poz.czas===undefined)poz.czas=poz.wyk||'';
+          delete poz.wyk;
+        });
+        if(w.awDesc===undefined)w.awDesc='';
+        return w;
+      });
+      S.miesiac[m]={dni:p.settings.dniPracujacych||22,wpisy:wpisy,activeProg:'bdb'};
+      S.currentMonth=m;
+      persist();
+    }
+  }catch(e){}
+}
+
+
+// ── MONTH NAV ──
+function prevMonth(){var d=new Date(curM()+'-01');d.setMonth(d.getMonth()-1);S.currentMonth=d.toISOString().slice(0,7);persist();renderDash();updateBadge();}
+function nextMonth(){var d=new Date(curM()+'-01');d.setMonth(d.getMonth()+1);S.currentMonth=d.toISOString().slice(0,7);persist();renderDash();updateBadge();}
+function updateBadge(){var l=monthLabel(curM());document.getElementById('mbadge').textContent=l;document.getElementById('ms-cur').textContent=l;}
+
+// ── TABS ──
+// ── COFANIE: przycisk wstecz telefonu zamyka zdjęcie / formularz / kartę produktu, potem wraca do poprzedniej zakładki ──
+var curTab=0;
+function goTab(n,zHistorii){
+  if(!zHistorii&&n!==curTab){try{history.pushState({tab:n},'');}catch(e){}}
+  curTab=n;
+  for(var i=0;i<6;i++){document.getElementById('t'+i).classList.toggle('active',i===n);document.getElementById('tb'+i).classList.toggle('active',i===n);}
+  if(n===0)renderDash();if(n===2)renderHist();if(n===3)renderRoczne();if(n===4)fillSett();if(n===5)renderProdukty();
+}
+
+// ── DASHBOARD ──
+function renderDash(){
+  updateBadge();
+  var m=curM(),brt=bruttoSum(m),poz=dniPoz();
+  var activeProg=getProgById(curProg()),wsp=nettoWsp(activeProg),net=nettoZBrutto(brt),cel=activeProg.netto;
+  var progi=getProgi();
+
+  var psr=document.getElementById('pselrow');psr.innerHTML='';
+  progi.forEach(function(p){
+    var b=document.createElement('button');
+    b.className='pselbtn'+(curProg()===p.id?' active':'');
+    b.innerHTML=p.name+'<br><span style="color:'+p.color+';font-size:11px">'+fmt(p.netto)+'</span>';
+    b.onclick=(function(id){return function(){setActiveProg(id);};})(p.id);
+    psr.appendChild(b);
+  });
+
+  var grid=document.getElementById('pgrid');grid.innerHTML='';
+  progi.forEach(function(p){
+    var netK=net,pct=p.netto>0?Math.min(100,netK/p.netto*100):0,brak=Math.max(0,p.netto-netK);
+    var c=document.createElement('div');c.className='pcard'+(curProg()===p.id?' active':'');
+    c.innerHTML='<div class="plabel">'+p.name+'</div>'+
+      '<div class="pvalue" style="color:'+p.color+'">'+fmt(p.netto)+' zł netto</div>'+
+      '<div class="ptrack"><div class="pfill" style="width:'+pct.toFixed(1)+'%;background:'+p.color+'"></div></div>'+
+      '<div class="psub">'+pct.toFixed(1)+'% | brakuje: '+fmt(brak)+' zł netto</div>';
+    c.onclick=(function(id){return function(){setActiveProg(id);};})(p.id);
+    grid.appendChild(c);
+  });
+
+  var brakN=Math.max(0,cel-net),dN=poz>0?brakN/poz:0,brakB=activeProg.brutto>0?Math.max(0,activeProg.brutto-brt):(wsp>0?brakN/wsp:0),dB=poz>0?brakB/poz:0;
+  document.getElementById('damt').textContent=fmt(dB)+' zł brutto';
+  document.getElementById('dsub').textContent=fmt(dN)+' zł netto | '+poz+' dni pozostało';
+  document.getElementById('dcel').textContent='cel: '+activeProg.name+' ('+Math.round(wsp*100)+'% netto)';
+  document.getElementById('svbrt').textContent=fmt(brt)+' zł';
+  var nel=document.getElementById('svnet');nel.textContent=fmt(net)+' zł';nel.className='sval '+(net>=cel?'good':'warn');
+  document.getElementById('svdni').textContent=dniP(m);
+  var sr=dniP(m)>0?brt/dniP(m):0,sel=document.getElementById('svsrd');
+  sel.textContent=fmt(sr)+' zł';sel.className='sval '+(sr>=(dB||0)?'good':'warn');
+
+  // rozbicie zarobków
+  var stG=S.settings.stawki.godzinowa,stN=nocnaMies(m),stS=S.settings.stawki.sobota,stURL=S.settings.stawki.urlopowa;
+  var sumAkord=0,sumPrzestoje=0,sumUrlop=0,sumDodatki=0;
+  getMiesiac(m).wpisy.forEach(function(w){
+    if(w.typ==='A'){
+      (w.pozycje||[]).forEach(function(p){
+        sumAkord+=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0);
+        sumAkord+=parseFloat(p.uruch)||0;
+        sumPrzestoje+=(parseH(p.przP)||0)*stG;
+        sumPrzestoje+=(parseH(p.przA)||0)*stG;
+      });
+    } else if(w.typ==='G'){
+      sumPrzestoje+=(parseH(w.czas)||0)*stG;
+    } else if(w.typ==='URL'||w.typ==='SW'){
+      sumUrlop+=m>=LIVE_OD?liczWpis(w,m).total-(parseH(w.dodN)||0)*stN-(parseInt(w.dodS)===1?stS:0):(w.total||0);
+    } else if(w.typ==='BON'){
+      sumDodatki+=w.bonKwota||0;
+    }
+    sumDodatki+=(parseH(w.dodN)||0)*stN;
+    if(parseInt(w.dodS)===1)sumDodatki+=stS;
+  });
+  document.getElementById('sv-akord').textContent=fmt(sumAkord)+' zł';
+  document.getElementById('sv-przestoje').textContent=fmt(sumPrzestoje)+' zł';
+  document.getElementById('sv-urlop').textContent=fmt(sumUrlop)+' zł';
+  document.getElementById('sv-dodatki').textContent=fmt(sumDodatki)+' zł';
+
+  renderWydBox(document.getElementById('wyd-dash'),m);
+  var bezWyd=calcWydMiesiaca(m)===null;
+  document.getElementById('wyd-dash').style.display=bezWyd?'none':'';document.getElementById('wyd-title').style.display=bezWyd?'none':'';
+  document.querySelector('.dban').style.display=poz>0?'':'none';
+  renderKwitki();
+}
+
+// ── FORMULARZ ──
+function initForm(wpis){
+  editId=wpis?wpis.id:null;
+  if(wpis){
+    document.getElementById('fData').value=wpis.data||'';
+    document.getElementById('fTyp').value=wpis.typ||'A';
+    document.getElementById('fCzas').value=wpis.czas||'';
+    document.getElementById('fDodN').value=wpis.dodN||'0:00';
+    document.getElementById('fDodS').value=wpis.dodS||'0';
+    document.getElementById('fBonKwota').value=wpis.bonKwota||'';
+    document.getElementById('fBonOpis').value=wpis.bonOpis||'';
+    document.getElementById('fStG').value=wpis.stG||'';document.getElementById('fStURL').value=wpis.stU||'';
+    fPoz=wpis.pozycje&&wpis.pozycje.length>0?JSON.parse(JSON.stringify(wpis.pozycje)):[{opis:'',stawka:'',ilosc:'',norma:'',czas:'',gniazda:'',przP:'',przA:'',uruch:0,awDesc:''}];
+  } else {
+    var today=new Date().toISOString().split('T')[0],m=curM();
+    document.getElementById('fData').value=today.slice(0,7)===m?today:m+'-01';
+    document.getElementById('fTyp').value='A';
+    document.getElementById('fCzas').value='';
+    document.getElementById('fDodN').value='0:00';
+    document.getElementById('fDodS').value='0';
+    document.getElementById('fBonKwota').value='';
+    document.getElementById('fBonOpis').value='';
+    fPoz=[{opis:'',stawka:'',ilosc:'',norma:'',czas:'',gniazda:'',przP:'',przA:'',uruch:0,awDesc:''}];
+  }
+  document.getElementById('bSave').textContent=editId?'ZAKTUALIZUJ WPIS':'ZAPISZ WPIS';
+  refreshTyp();renderPoz();updatePrev();
+}
+
+function refreshTyp(){
+  var t=document.getElementById('fTyp').value;
+  var inf=document.getElementById('fStURLinfo');if(inf){var dm=(document.getElementById('fData').value||curM()).slice(0,7),su=stawkaUrlopowaSzac(dm);
+    inf.textContent=su?'puste = '+stTxt(Math.round(su.st*100)/100)+' (średnia z pasków: '+su.z.map(monthLabel).join(', ')+')':'puste = '+stTxt(S.settings.stawki.urlopowa)+' z ustawień (brak pasków)';}
+  document.getElementById('sA').style.display=t==='A'?'':'none';
+  document.getElementById('sG').style.display=t==='G'?'':'none';
+  document.getElementById('sURL').style.display=(t==='URL'||t==='SW')?'':'none';
+  document.getElementById('sBON').style.display=t==='BON'?'':'none';
+  document.getElementById('sDodatki').style.display=t==='BON'?'none':'';
+}
+
+
+function renderPoz(){
+  var cont=document.getElementById('poz');cont.innerHTML='';
+  fPoz.forEach(function(p,i){
+    var sum=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0);
+    var card=document.createElement('div');card.className='poz-card';
+
+    // top: numer + suma + usuń
+    var top=document.createElement('div');top.className='poz-top';
+    var num=document.createElement('div');num.className='poz-num';num.textContent='POZYCJA '+(i+1);
+    var sv=document.createElement('div');sv.className='poz-suma-val';sv.id='psum-'+i;sv.textContent=sum>0?fmt3(sum)+' zł':'—';
+    var del=document.createElement('button');del.className='poz-del';del.textContent='USUŃ';
+    del.addEventListener('click',function(){
+      fPoz.splice(i,1);
+      if(!fPoz.length)fPoz=[{opis:'',stawka:'',ilosc:'',norma:'',czas:''}];
+      renderPoz();updatePrev();
+    });
+    top.appendChild(num);top.appendChild(sv);top.appendChild(del);
+
+    // rząd 1: opis (pełna szerokość)
+    var r1=document.createElement('div');r1.className='poz-r1';
+    var sug=document.createElement('div');sug.className='kat-sug';
+    r1.appendChild(mkF('OPIS / NAZWA PRODUKTU',p.opis,'text','np. MPS/583A',i,'opis',function(){katSugestie(i,sug,card,true);}));
+
+    // rząd 2: stawka, ilość, suma
+    var r2=document.createElement('div');r2.className='poz-r2';
+    r2.appendChild(mkF('STAWKA (zł)',p.stawka,'number','0.1066',i,'stawka',function(){
+      var s=(parseFloat(fPoz[i].stawka)||0)*(parseFloat(fPoz[i].ilosc)||0);
+      var el=document.getElementById('isum-'+i);if(el)el.value=s>0?fmt3(s)+' zł':'';
+      var sv=document.getElementById('psum-'+i);if(sv)sv.textContent=s>0?fmt3(s)+' zł':'—';
+      odswiezWyl(i);
+    }));
+    r2.appendChild(mkF('ILOŚĆ (szt.)',p.ilosc,'number','300',i,'ilosc',function(){
+      var s=(parseFloat(fPoz[i].stawka)||0)*(parseFloat(fPoz[i].ilosc)||0);
+      var el=document.getElementById('isum-'+i);if(el)el.value=s>0?fmt3(s)+' zł':'';
+      var sv=document.getElementById('psum-'+i);if(sv)sv.textContent=s>0?fmt3(s)+' zł':'—';
+    }));
+    var fSuma=document.createElement('div');fSuma.className='pf';
+    var lSuma=document.createElement('div');lSuma.className='pf-lbl';lSuma.textContent='SUMA (zł)';
+    var iSuma=document.createElement('input');iSuma.className='pf-in ro';iSuma.type='text';
+    iSuma.readOnly=true;iSuma.tabIndex=-1;iSuma.id='isum-'+i;
+    iSuma.value=sum>0?fmt3(sum)+' zł':'';
+    fSuma.appendChild(lSuma);fSuma.appendChild(iSuma);
+    r2.appendChild(fSuma);
+
+    // maszyna: stawka godzinowa maszyny do wyliczenia stawki za sztukę
+    var rM=document.createElement('div');rM.className='pf';rM.style.marginBottom='8px';
+    var lM=document.createElement('div');lM.className='pf-lbl';lM.textContent='MASZYNA';
+    var mRow=document.createElement('div');mRow.style.cssText='display:flex;gap:6px;margin-top:4px;';
+    [['PEX','PEX'],['TF','Tool Factory']].forEach(function(o){
+      var b=document.createElement('button');b.className='ubtn'+((p.masz||'PEX')===o[0]?' active':'');
+      b.textContent=o[1]+' '+stTxt(stMasz(o[0]));
+      b.addEventListener('click',function(){fPoz[i].masz=o[0];mRow.querySelectorAll('.ubtn').forEach(function(x){x.classList.remove('active');});b.classList.add('active');odswiezWyl(i);});
+      mRow.appendChild(b);
+    });
+    rM.appendChild(lM);rM.appendChild(mRow);
+    // rząd 3: cykle/h, gniazda, wydajność (auto)
+    var r3=document.createElement('div');r3.className='poz-r3';
+    r3.appendChild(mkF('CYKLE/h (z karty)',p.norma,'number','np. 50',i,'norma',function(){
+      var g=parseFloat(fPoz[i].gniazda)||1;
+      var c=parseFloat(fPoz[i].norma)||0;
+      var si=document.getElementById('iwyd-'+i);if(si)si.value=c&&g?Math.round(c*g)+' szt/h':'';
+      odswiezWyl(i);
+    }));
+    r3.appendChild(mkF('FORMY (GNIAZDA)',p.gniazda,'number','np. 6',i,'gniazda',function(){
+      var g=parseFloat(fPoz[i].gniazda)||1;
+      var c=parseFloat(fPoz[i].norma)||0;
+      var si=document.getElementById('iwyd-'+i);if(si)si.value=c&&g?Math.round(c*g)+' szt/h':'';
+      odswiezWyl(i);
+    }));
+    // pole auto: szt/h
+    // rząd 4: czas, przerwa, awaria (dla wydajności)
+    var r4=document.createElement('div');r4.className='poz-r2';
+    // zamiast czasu przy pozycji: stawka wyliczona z karty (maszyna / cykle / formy)
+    var fWyl=document.createElement('div');fWyl.className='pf';
+    var lWyl=document.createElement('div');lWyl.className='pf-lbl';lWyl.textContent='STAWKA Z KARTY';
+    var iWyl=document.createElement('input');iWyl.className='pf-in ro';iWyl.type='text';iWyl.readOnly=true;iWyl.id='iwyl-'+i;
+    fWyl.appendChild(lWyl);fWyl.appendChild(iWyl);
+    r4.appendChild(fWyl);
+    r4.appendChild(mkF('PRZERWA (h)',p.przP,'text','0:00 lub 30',i,'przP',null));
+    r4.appendChild(mkF('AWARIA (h)',p.przA,'text','0:00 lub 60',i,'przA',null));
+
+    // podgląd efektywnego czasu
+    var efInfo=document.createElement('div');
+    efInfo.id='efekt-'+i;
+    efInfo.style.cssText='font-family:var(--mono);font-size:10px;color:var(--muted);padding:4px 0;';
+    updateEfektInfo(efInfo, p);
+
+    // wydajność auto
+    var fWydAuto=document.createElement('div');fWydAuto.className='pf';
+    var lWyd=document.createElement('div');lWyd.className='pf-lbl';lWyd.textContent='WYDAJNOŚĆ (szt/h)';
+    var iWyd=document.createElement('input');iWyd.className='pf-in ro';iWyd.type='text';
+    iWyd.readOnly=true;iWyd.tabIndex=-1;iWyd.id='iwyd-'+i;
+    var c0=parseFloat(p.norma)||0,g0=parseFloat(p.gniazda)||0;
+    iWyd.value=c0&&g0?Math.round(c0*g0)+' szt/h':'';
+    fWydAuto.appendChild(lWyd);fWydAuto.appendChild(iWyd);
+    r3.appendChild(fWydAuto);
+
+    // rząd 5: uruchomienie
+    var r5=document.createElement('div');r5.className='pf';
+    var lUruch=document.createElement('div');lUruch.className='pf-lbl';lUruch.textContent='URUCHOMIENIE';
+    var uRow=document.createElement('div');uRow.style.cssText='display:flex;gap:6px;margin-top:4px;';
+    [0,35,70].forEach(function(v){
+      var b=document.createElement('button');
+      b.className='ubtn'+(((p.uruch||0)===v)?' active':'');
+      b.textContent=v===0?'Brak':v+' zł';
+      b.addEventListener('click',function(){
+        fPoz[i].uruch=v;
+        uRow.querySelectorAll('.ubtn').forEach(function(x){x.classList.remove('active');});
+        b.classList.add('active');
+        updatePrev();
+        zapUst.style.display=v>0?'':'none';
+      });
+      uRow.appendChild(b);
+    });
+    var zapUst=document.createElement('button');zapUst.className='kat-chip ust';zapUst.style.marginTop='6px';
+    zapUst.textContent='⚙ zapisz ustawienia uruchomienia';zapUst.style.display=(p.uruch||0)>0?'':'none';
+    zapUst.addEventListener('click',function(){prNoweZWpisu(fPoz[i].opis||'');});
+    r5.appendChild(lUruch);r5.appendChild(uRow);r5.appendChild(zapUst);
+
+    // rząd 6: opis awarii
+    var r6=document.createElement('div');r6.className='pf';
+    var lAw=document.createElement('div');lAw.className='pf-lbl';lAw.textContent='OPIS AWARII / UWAGI (opcjonalnie)';
+    var iAw=document.createElement('textarea');
+    iAw.style.cssText='background:var(--panel);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 9px;border-radius:6px;outline:none;resize:vertical;min-height:48px;width:100%;margin-top:4px;';
+    iAw.placeholder='Co się wydarzyło?';iAw.value=p.awDesc||'';
+    iAw.addEventListener('input',function(e){fPoz[i].awDesc=e.target.value;});
+    r6.appendChild(lAw);r6.appendChild(iAw);
+
+    card.appendChild(top);card.appendChild(r1);card.appendChild(sug);card.appendChild(r2);card.appendChild(rM);card.appendChild(r3);card.appendChild(r4);card.appendChild(efInfo);card.appendChild(r5);card.appendChild(r6);
+    cont.appendChild(card);
+    katSugestie(i,sug,card,false);
+    odswiezWyl(i);
+  });
+}
+
+function updateEfektInfo(el, p){
+  var czas=parseH(p.czas)||0;
+  var przP=parseH(p.przP)||0;
+  var przA=parseH(p.przA)||0;
+  var efekt=Math.max(0,czas-przP-przA);
+  if(czas>0){
+    var col=efekt>0?'var(--green)':'var(--red)';
+    el.innerHTML='⏱ Efektywny czas: <span style="color:'+col+'">'+efekt.toFixed(2)+' h</span>'
+      +(efekt<=0?' ← sprawdź czas/przerwy':'');
+  } else {
+    el.textContent='';
+  }
+}
+
+function mkF(label,val,type,ph,i,field,extra){
+  var wrap=document.createElement('div');wrap.className='pf';
+  var lbl=document.createElement('div');lbl.className='pf-lbl';lbl.textContent=label;
+  var inp=document.createElement('input');inp.className='pf-in';
+  inp.type=type;inp.value=val||'';inp.placeholder=ph||'';
+  inp.addEventListener('input',function(e){
+    fPoz[i][field]=e.target.value;
+    if(extra)extra();
+    // odśwież podgląd efektywnego czasu
+    var efEl=document.getElementById('efekt-'+i);
+    if(efEl)updateEfektInfo(efEl,fPoz[i]);
+    updatePrev();
+  });
+  wrap.appendChild(lbl);wrap.appendChild(inp);
+  return wrap;
+}
+
+
+// jedno miejsce liczenia dnia — używane przy zapisie i do przeliczania na bieżąco
+function liczWpis(w,m){
+  var typ=w.typ||'A',czas=parseH(w.czas),dodN=parseH(w.dodN),dodS=parseInt(w.dodS)||0;
+  var st=stawkiMies(m||String(w.data||'').slice(0,7));
+  var stG=(typ==='G'?parseFloat(w.stG):0)||st.g,stU=((typ==='URL'||typ==='SW')?parseFloat(w.stU):0)||st.u;
+  var total=0,lines=[];
+  if(typ==='A'){
+    (w.pozycje||[]).forEach(function(p){
+      var akord=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0),uruch=parseFloat(p.uruch)||0;
+      var przP=parseH(p.przP)||0,przA=parseH(p.przA)||0,pozName=p.opis||'Pozycja';
+      if(akord>0){lines.push(pozName+': '+fmt3(akord)+' zł');total+=akord;}
+      if(uruch>0){lines.push('  Uruchomienie: '+fmt(uruch)+' zł');total+=uruch;}
+      if(przP>0){var v=przP*st.g;lines.push('  Przerwa płatna: '+fmt(v)+' zł');total+=v;}
+      if(przA>0){var v=przA*st.g;lines.push('  Awaria płatna: '+fmt(v)+' zł');total+=v;}
+    });
+  } else if(typ==='G'){var v=czas*stG;lines.push('Godzinówka: '+fmt(v)+' zł');total+=v;}
+  else if(typ==='URL'){var v=czas*stU;lines.push('Urlop: '+fmt(v)+' zł');total+=v;}
+  else if(typ==='SW'){var v=czas*stU*0.5;lines.push('Siła wyższa 50%: '+fmt(v)+' zł');total+=v;}
+  else if(typ==='BON'){var v=parseFloat(w.bonKwota)||0;if(v>0){lines.push((w.bonOpis||'Bonus')+': '+fmt(v)+' zł');total+=v;}}
+  if(typ!=='BON'){
+    if(dodN>0){var v=dodN*st.n;lines.push('Nocny: '+fmt(v)+' zł ('+stTxt(st.n)+'/h)');total+=v;}
+    if(dodS===1){lines.push('Sobota: '+fmt(st.s)+' zł');total+=st.s;}
+  }
+  return{total:total,lines:lines};
+}
+function formWpis(){
+  return{typ:document.getElementById('fTyp').value,data:document.getElementById('fData').value,
+    czas:document.getElementById('fCzas').value,dodN:document.getElementById('fDodN').value,dodS:document.getElementById('fDodS').value,
+    pozycje:fPoz,stG:parseFloat(document.getElementById('fStG').value)||'',stU:parseFloat(document.getElementById('fStURL').value)||'',
+    bonKwota:parseFloat(document.getElementById('fBonKwota').value)||0,bonOpis:document.getElementById('fBonOpis').value.trim()};
+}
+function calcDay(){var w=formWpis();return liczWpis(w,(w.data||curM()).slice(0,7));}
+
+function updatePrev(){
+  var r=calcDay();
+  document.getElementById('rBrt').textContent=fmt(r.total)+' zł';
+  var np=nettoZPaska(),wn=np?np.w:NETTO;
+  document.getElementById('rNet').textContent=fmt(r.total*wn)+' zł';
+  document.getElementById('rNetL').textContent='NETTO (~'+Math.round(wn*100)+'%'+(np?' z paska':'')+')';
+  document.getElementById('rBrk').innerHTML=r.lines.join('<br>');
+  // podgląd wydajności — czas per pozycja
+  var totalN=0,totalSzt=0,hasWyd=false;
+  fPoz.forEach(function(p){
+    var c=parseFloat(p.norma)||0,g=parseFloat(p.gniazda)||1,szt=parseFloat(p.ilosc)||0;
+    var czas=parseH(p.czas)||0,przP=parseH(p.przP)||0,przA=parseH(p.przA)||0;
+    var efekt=Math.max(0,czas-przP-przA);
+    if(c>0&&szt>0&&efekt>0){totalN+=c*g*efekt;totalSzt+=szt;hasWyd=true;}
+  });
+  var el=document.getElementById('wyd-prev');
+  if(hasWyd){
+    var pct=Math.round(totalSzt/totalN*100),col=wydColor(pct);
+    document.getElementById('wyd-pct-val').textContent=pct+'% — '+wydLabel(pct);
+    document.getElementById('wyd-pct-val').style.color=col;
+    document.getElementById('wyd-bar-prev').style.cssText='width:'+Math.min(pct,150)+'%;background:'+col+';max-width:100%';
+    document.getElementById('wyd-info-prev').textContent='Norma: '+Math.round(totalN)+' szt. | Wykonano: '+totalSzt+' szt.';
+    el.style.display='block';
+  } else {
+    el.style.display='none';
+  }
+}
+
+function saveWpis(){
+  var data=document.getElementById('fData').value;
+  if(!data){alert('Podaj datę!');return;}
+  var wMonth=data.slice(0,7),r=calcDay();
+  var wpis={
+    id:editId||Date.now(),data:data,
+    typ:document.getElementById('fTyp').value,
+    czas:document.getElementById('fCzas').value,
+    dodN:document.getElementById('fDodN').value,
+    dodS:document.getElementById('fDodS').value,
+    pozycje:JSON.parse(JSON.stringify(fPoz)),
+    stG:parseFloat(document.getElementById('fStG').value)||'',stU:parseFloat(document.getElementById('fStURL').value)||'',
+    total:r.total,breakdown:r.lines,
+    bonKwota:parseFloat(document.getElementById('fBonKwota').value)||0,
+    bonOpis:document.getElementById('fBonOpis').value
+  };
+  var mData=getMiesiac(wMonth);
+  mData.wpisy=mData.wpisy.filter(function(w){return w.id!==wpis.id&&w.data!==data;});
+  mData.wpisy.push(wpis);
+  mData.wpisy.sort(function(a,b){return a.data.localeCompare(b.data);});
+  if(wpis.typ==='A')(wpis.pozycje||[]).forEach(function(p){katNote(p.opis,p.stawka,data);});
+  S.currentMonth=wMonth;editId=null;
+  persist();renderDash();goTab(0);
+}
+
+// ── HISTORIA ──
+function renderHist(){
+  var list=document.getElementById('hlist');list.innerHTML='';
+  var months=Object.keys(S.miesiac).filter(function(m){return S.miesiac[m].wpisy&&S.miesiac[m].wpisy.length>0;});
+  months.sort(function(a,b){return b.localeCompare(a);});
+  if(!months.length){list.innerHTML='<div class="empty">Brak wpisów</div>';return;}
+  months.forEach(function(m){
+    var mData=S.miesiac[m],wpisy=mData.wpisy.slice().reverse();
+    var totalBrt=bruttoSum(m);
+    var totalNet=nettoZBrutto(totalBrt);
+    var wydAvg=calcWydMiesiaca(m),isCur=m===curM();
+    var block=document.createElement('div');block.className='month-block';
+    var mh=document.createElement('div');mh.className='month-header';
+    mh.innerHTML='<div class="mh-name">'+(isCur?'▶ ':'')+monthLabel(m)+'</div>'+
+      '<div><div class="mh-brt">'+fmt(totalBrt)+' zł</div>'+
+      '<div style="color:var(--yellow);font-size:10px;font-family:var(--mono)">'+fmt(totalNet)+' netto | '+wpisy.length+' wpisów'+(wydAvg!==null?' | <span style="color:'+wydColor(wydAvg)+'">'+wydAvg+'%</span>':'')+'</div></div>';
+    var entries=document.createElement('div');entries.className='month-entries'+(isCur?' open':'');
+    var sumBar=document.createElement('div');sumBar.className='month-summary';
+    sumBar.innerHTML='<div class="ms-item">Brutto: <span>'+fmt(totalBrt)+' zł</span></div>'+
+      '<div class="ms-item">Netto: <span>'+fmt(totalNet)+' zł</span></div>'+
+      '<div class="ms-item">Dni: <span>'+dniP(m)+'</span></div>'+
+      '<div class="ms-item">Śr: <span>'+fmt(dniP(m)>0?totalBrt/dniP(m):0)+' zł</span></div>'+
+      (wydAvg!==null?'<div class="ms-item">Wydajność: <span style="color:'+wydColor(wydAvg)+'">'+wydAvg+'%</span></div>':'');
+    entries.appendChild(sumBar);
+    mh.addEventListener('click',function(){entries.classList.toggle('open');});
+    wpisy.forEach(function(w){
+      var dStr=new Date(w.data+'T12:00:00').toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'short'});
+      var wyd=calcWydDnia(w);
+      var pozTxt=(w.pozycje||[]).filter(function(p){return p.opis||p.stawka;}).map(function(p){
+        var s=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0);
+        return 'P= '+(p.opis||'—')+' × '+(p.ilosc||0)+' szt @ '+(p.stawka||0)+' zł = '+fmt(s)+' zł'+(p.norma?' | norma='+p.norma+' wyk='+p.wyk:'');
+      }).join('\n');
+      var detLines=(w.breakdown||[]).join('\n');
+      if(pozTxt)detLines+='\n\n'+pozTxt;
+      if(w.awDesc)detLines+='\n\n⚠ AWARIA: '+w.awDesc;
+      if(wyd)detLines+='\n\n📊 WYDAJNOŚĆ: '+wyd.pct+'% (wykonano '+wyd.totalWyk+' szt. | norma 8h: '+wyd.totalNorma+' szt.)';
+      var card=document.createElement('div');card.className='hcard';
+      var top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:8px;';
+      var info=document.createElement('div');info.style.cursor='pointer';
+      var typTag=w.typ==='BON'?' <span style="color:var(--purple);font-size:10px">[BONUS]</span>':'';
+      info.innerHTML='<div class="hdate">'+dStr+typTag+'</div>'+
+        '<div class="hmeta">Typ='+w.typ+(w.czas?' | T='+w.czas:'')+(wyd?' | <span style="color:'+wydColor(wyd.pct)+'">'+wyd.pct+'%</span>':'')+'</div>';
+      if(w.awDesc)info.innerHTML+='<div style="font-family:var(--mono);font-size:10px;color:var(--yellow);margin-top:2px">⚠ '+w.awDesc.slice(0,60)+(w.awDesc.length>60?'…':'')+'</div>';
+      var rgt=document.createElement('div');rgt.style.cssText='display:flex;align-items:center;gap:5px;flex-shrink:0;';
+      var amt=document.createElement('div');
+      var wt=m>=LIVE_OD?liczWpis(w,m).total:w.total,np=nettoZPaska();amt.innerHTML='<div class="htotal">'+fmt(wt)+' zł</div><div class="hnetto">'+fmt(wt*(np?np.w:NETTO))+' netto</div>';
+      var bE=document.createElement('button');bE.className='bact e';bE.textContent='✏️';
+      var bD=document.createElement('button');bD.className='bact d';bD.textContent='🗑';
+      var det=document.createElement('div');det.className='hdet';det.style.display='none';det.textContent=detLines;
+      info.addEventListener('click',function(){det.style.display=det.style.display==='none'?'block':'none';});
+      bD.addEventListener('click',function(){getMiesiac(m).wpisy=getMiesiac(m).wpisy.filter(function(x){return x.id!==w.id;});persist();renderHist();renderDash();});
+      bE.addEventListener('click',function(){S.currentMonth=m;initForm(w);goTab(1);});
+      rgt.appendChild(amt);rgt.appendChild(bE);rgt.appendChild(bD);
+      top.appendChild(info);top.appendChild(rgt);card.appendChild(top);card.appendChild(det);entries.appendChild(card);
+    });
+    block.appendChild(mh);block.appendChild(entries);list.appendChild(block);
+  });
+}
+
+
+// ── WYPŁATY RZECZYWISTE (netto z konta) + NAGRODA ROCZNA ──
+var WY_DEF={
+  '2025':{m:[4201.01,5021.72,4050.38,4487.66,5458.41,5527.59,5701.72,6212.79,5382.66,6233.89,5543.44,4047.95],nagroda:6245.79},
+  '2026':{m:[4179.25,4566.51,4941.21,6693.30,7166.65,7565.01,7957.88,6759.26,6120.79,6736.94,5878.35,null],nagroda:null}
+};
+var WY_MC=['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
+function wyEnsure(){
+  if(!S.wyplaty){S.wyplaty=JSON.parse(JSON.stringify(WY_DEF));persist();}
+  if(!S.wyRok)S.wyRok=String(new Date().getFullYear());
+  if(!S.wyplaty[S.wyRok])S.wyplaty[S.wyRok]={m:[null,null,null,null,null,null,null,null,null,null,null,null],nagroda:null};
+}
+function wyNum(v){if(v===null||v===undefined)return null;v=String(v).replace(/\s/g,'').replace(',','.');if(v==='')return null;var n=parseFloat(v);return isNaN(n)?null:n;}
+function wyVal(v){return v===null||v===undefined?'':v.toFixed(2).replace('.',',');}
+function wySum(arr){return arr.reduce(function(a,b){return a+(b||0);},0);}
+function wyPct(a,b){if(!b)return'';var p=(a-b)/b*100;return(p>=0?'+':'')+p.toFixed(1).replace('.',',')+'%';}
+function wyCol(a,b){return a>=b?'var(--green)':'var(--red)';}
+function buildWyplatyCard(){
+  wyEnsure();
+  var card=document.createElement('div');card.className='year-card';
+  var rok=S.wyRok,d=S.wyplaty[rok],prev=S.wyplaty[String(+rok-1)];
+  var years=Object.keys(S.wyplaty).sort();
+  var nextY=String(+years[years.length-1]+1);
+  var yb=years.map(function(y){return'<button class="wy-yb'+(y===rok?' on':'')+'" data-y="'+y+'">'+y+'</button>';}).join('')+
+    '<button class="wy-yb" data-y="'+nextY+'" title="Dodaj rok">+</button>';
+  var rows=d.m.map(function(v,i){
+    var pv=prev?prev.m[i]:null,diff='';
+    if(v!==null&&pv)diff='<span class="wy-d" style="color:'+wyCol(v,pv)+'">'+wyPct(v,pv)+'</span>';
+    else diff='<span class="wy-d"></span>';
+    return'<div class="wy-row"><span class="wy-m">'+WY_MC[i]+'</span><input class="pin" type="text" inputmode="decimal" data-i="'+i+'" value="'+wyVal(v)+'" placeholder="—">'+diff+'</div>';
+  }).join('');
+  var filled=d.m.map(function(v,i){return v!==null?i:-1;}).filter(function(i){return i>=0;});
+  var sum=wySum(d.m),avg=filled.length?sum/filled.length:0,nag=d.nagroda||0;
+  var cmp='<b>'+filled.length+' mc</b> · suma <b style="color:var(--yellow)">'+fmt(sum)+' zł</b> · średnio <b>'+fmt(avg)+' zł</b><br>'+
+    'Razem z nagrodą: <b style="color:var(--yellow)">'+fmt(sum+nag)+' zł</b>';
+  if(prev){
+    var pSame=filled.reduce(function(a,i){return a+(prev.m[i]||0);},0);
+    var pAll=wySum(prev.m),pNag=prev.nagroda||0;
+    if(pSame>0)cmp+='<br>Te same mc w '+(+rok-1)+': '+fmt(pSame)+' zł → <b style="color:'+wyCol(sum,pSame)+'">'+(sum>=pSame?'+':'')+fmt(sum-pSame)+' zł ('+wyPct(sum,pSame)+')</b>';
+    if(pAll>0)cmp+='<br>Cały '+(+rok-1)+': '+fmt(pAll)+' zł, z nagrodą '+fmt(pAll+pNag)+' zł'+
+      '<br>vs '+rok+' z nagrodą: <b style="color:'+wyCol(sum+nag,pAll+pNag)+'">'+(sum+nag>=pAll+pNag?'+':'')+fmt(sum+nag-pAll-pNag)+' zł</b>';
+  }
+  card.innerHTML='<div class="year-title">💰 WYPŁATY NETTO Z KONTA</div>'+
+    '<div class="wy-years">'+yb+'</div>'+
+    '<div class="wy-grid">'+rows+'</div>'+
+    '<div class="wy-bon"><span class="wy-m">🏆 NAGRODA ROCZNA</span><input class="pin" type="text" inputmode="decimal" id="wyNag" value="'+wyVal(d.nagroda)+'" placeholder="—"></div>'+
+    '<div class="wy-cmp">'+cmp+'</div>';
+  card.querySelectorAll('.wy-yb').forEach(function(b){b.addEventListener('click',function(){
+    S.wyRok=b.getAttribute('data-y');wyEnsure();persist();renderRoczne();});});
+  card.querySelectorAll('.wy-row .pin').forEach(function(inp){inp.addEventListener('change',function(){
+    S.wyplaty[rok].m[+inp.getAttribute('data-i')]=wyNum(inp.value);persist();renderRoczne();});});
+  card.querySelector('#wyNag').addEventListener('change',function(e){
+    S.wyplaty[rok].nagroda=wyNum(e.target.value);persist();renderRoczne();});
+  return card;
+}
+
+// naprawa wpisów akordowych, w których przerwy/awarie policzono po złej stawce (wyciek z pola godzinówki)
+function naprawPrzerwy(){
+  var stG=S.settings.stawki.godzinowa,stN=S.settings.stawki.nocna,stS=S.settings.stawki.sobota,n=0;
+  Object.keys(S.miesiac).forEach(function(m){if(m>=LIVE_OD)return;(S.miesiac[m].wpisy||[]).forEach(function(w){
+    if(w.typ!=='A')return;
+    var ak=0,prz=0;(w.pozycje||[]).forEach(function(p){ak+=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0)+(parseFloat(p.uruch)||0);prz+=(parseH(p.przP)||0)+(parseH(p.przA)||0);});
+    if(prz<=0)return;
+    var dod=(parseH(w.dodN)||0)*stN+(parseInt(w.dodS)===1?stS:0);
+    var used=((w.total||0)-ak-dod)/prz;
+    if(used>=15)return;
+    var lines=[],total=0;
+    (w.pozycje||[]).forEach(function(p){
+      var a=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0),u=parseFloat(p.uruch)||0,pp=parseH(p.przP)||0,pa=parseH(p.przA)||0;
+      if(a>0){lines.push((p.opis||'Pozycja')+': '+fmt(a)+' zł');total+=a;}
+      if(u>0){lines.push('  Uruchomienie: '+fmt(u)+' zł');total+=u;}
+      if(pp>0){lines.push('  Przerwa płatna: '+fmt(pp*stG)+' zł');total+=pp*stG;}
+      if(pa>0){lines.push('  Awaria płatna: '+fmt(pa*stG)+' zł');total+=pa*stG;}
+    });
+    var dn=parseH(w.dodN)||0;if(dn>0){lines.push('Nocny: '+fmt(dn*stN)+' zł');total+=dn*stN;}
+    if(parseInt(w.dodS)===1){lines.push('Sobota: '+fmt(stS)+' zł');total+=stS;}
+    w.total=total;w.breakdown=lines;n++;
+  });});
+  if(n)persist();
+  return n;
+}
+
+// ── STAWKA Z KARTY: stawka maszyny / cykle na godzinę / ilość form, obcięta do 4 miejsc jak w firmie ──
+function stMasz(m){var st=S.settings.stawki;return m==='TF'?(st.tf||42):(st.pex||35);}
+function stawkaZKarty(p){
+  var c=parseFloat(p.norma)||0,g=parseFloat(p.gniazda)||1;if(!c)return null;
+  return Math.floor(stMasz(p.masz||'PEX')/(c*g)*10000+1e-7)/10000;
+}
+function odswiezWyl(i){
+  var el=document.getElementById('iwyl-'+i);if(!el||!fPoz[i])return;
+  var w=stawkaZKarty(fPoz[i]),st=parseFloat(fPoz[i].stawka);
+  el.onclick=null;el.style.color='';el.style.cursor='';
+  if(w===null){el.value='';el.placeholder='podaj cykle';return;}
+  el.value=stTxt(w);
+  if(!st){el.style.color='var(--yellow)';el.value+=' ↑';el.style.cursor='pointer';
+    el.onclick=function(){fPoz[i].stawka=String(w);var si=el.closest('.poz-card').querySelector('.poz-r2 input');if(si){si.value=w;si.dispatchEvent(new Event('input'));}};}
+  else if(Math.abs(st-w)<0.00005){el.style.color='var(--green)';el.value+=' ✓';}
+  else{el.style.color='var(--red)';el.value+=' ≠';}
+}
+
+// ── DZIENNIK URUCHOMIEŃ ──
+// ta sama baza IndexedDB co stara apka „Dziennik uruchomień” (ten sam adres mrukboj.github.io), więc dawne wpisy są od razu widoczne
+var DZ=[],dzDB=null,prOpen=null,prEdit=null,prFotos=[];
+var UR_T=[['grzanie','GRZANIE'],['dogrzew','DOGRZEW'],['proznia','PRÓŻNIA'],['wentylator','WENTYL.'],['podmuch','PODMUCH'],['okres','OKRES'],['impuls','IMPULS']];
+function dzSort(){DZ.sort(function(a,b){return(b.data||'').localeCompare(a.data||'')||(b.id-a.id);});}
+function dzOtworz(cb){
+  try{
+    var r=indexedDB.open('termoform',1);
+    r.onupgradeneeded=function(e){e.target.result.createObjectStore('records',{keyPath:'id'});};
+    r.onsuccess=function(e){dzDB=e.target.result;var q=dzDB.transaction('records').objectStore('records').getAll();
+      q.onsuccess=function(){DZ=q.result||[];dzSort();cb&&cb();};q.onerror=function(){cb&&cb();};};
+    r.onerror=function(){cb&&cb();};
+  }catch(e){cb&&cb();}
+}
+function dzZapisz(rec,cb){
+  var i=DZ.findIndex(function(x){return x.id===rec.id;});if(i>=0)DZ[i]=rec;else DZ.push(rec);dzSort();
+  if(!dzDB){cb&&cb();return;}var t=dzDB.transaction('records','readwrite');t.objectStore('records').put(rec);t.oncomplete=function(){cb&&cb();};
+}
+function dzUsun(id,cb){
+  DZ=DZ.filter(function(x){return x.id!==id;});
+  if(!dzDB){cb&&cb();return;}var t=dzDB.transaction('records','readwrite');t.objectStore('records').delete(id);t.oncomplete=function(){cb&&cb();};
+}
+function dzDla(k){return k?DZ.filter(function(r){return katKey(r.produkt)===k;}):[];}
+function kompresuj(file){
+  return new Promise(function(res){
+    var img=new Image(),url=URL.createObjectURL(file);
+    img.onload=function(){URL.revokeObjectURL(url);var w=img.width,h=img.height,mx=1200;
+      if(w>mx||h>mx){if(w>h){h=Math.round(h*mx/w);w=mx;}else{w=Math.round(w*mx/h);h=mx;}}
+      var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c.toDataURL('image/jpeg',0.8));};
+    img.onerror=function(){res(null);};img.src=url;
+  });
+}
+function lightbox(src){var d=document.createElement('div');d.id='ur-lb';d.innerHTML='<img src="'+src+'">';d.onclick=function(){history.back();};document.body.appendChild(d);try{history.pushState({tab:curTab,lb:1},'');}catch(e){}}
+function esc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+function urKarta(r){
+  var c=document.createElement('div');c.className='ur-card';
+  var temps=[r.temp1,r.temp2,r.temp3].some(Boolean)?'<div style="grid-column:1/-1">PIEC: <b>'+[r.temp1||'—',r.temp2||'—',r.temp3||'—'].join(' / ')+' °C</b></div>':'';
+  var cz=UR_T.filter(function(t){return r[t[0]];}).map(function(t){return'<div>'+t[1]+'<br><b>'+esc(r[t[0]])+'</b></div>';}).join('');
+  var st=r.stempel?'<div style="grid-column:1/-1">STEMPEL: <b>'+esc(r.stempel1||'—')+' / '+esc(r.stempel2||'—')+'</b></div>':'';
+  c.innerHTML='<div class="ur-top">'+dPL(r.data)+(r.maszyna?' · '+esc(r.maszyna):'')+(r.material?' · '+esc(r.material):'')+(r.grubosc?' '+esc(r.grubosc)+' mm':'')+'</div>'+
+    '<div class="ur-grid">'+temps+cz+st+'</div>'+(r.komentarz?'<div class="ur-kom">'+esc(r.komentarz)+'</div>':'')+
+    ((r.photos||[]).length?'<div class="ur-foto">'+r.photos.map(function(p,i){return'<img data-i="'+i+'" src="'+p+'">';}).join('')+'</div>':'')+
+    '<div><button class="kw-btn ue">EDYTUJ</button><button class="kw-btn uk">KOPIUJ JAKO NOWE</button><button class="kw-btn ud" style="border-color:var(--red);color:var(--red)">USUŃ</button></div>';
+  c.querySelectorAll('.ur-foto img').forEach(function(im){im.onclick=function(){lightbox(r.photos[+im.dataset.i]);};});
+  c.querySelector('.ue').onclick=function(){prForm(r,null);};
+  c.querySelector('.uk').onclick=function(){var n=JSON.parse(JSON.stringify(r));delete n.id;n.photos=[];n.komentarz='';n.data=new Date().toISOString().slice(0,10);prForm(n,null,true);};
+  var bd=c.querySelector('.ud');bd.onclick=function(){if(bd.dataset.c!=='1'){bd.dataset.c='1';bd.textContent='NA PEWNO?';return;}dzUsun(r.id,renderProdukty);};
+  return c;
+}
+function renderProdukty(){
+  var el=document.getElementById('pr-lista');if(!el)return;
+  var kat=S.katalog||{},q=(document.getElementById('prSzukaj').value||'').toUpperCase().replace(/\s/g,'');
+  var info={};
+  Object.keys(kat).forEach(function(k){info[k]={nazwa:kat[k].nazwa,ost:kat[k].ost||''};});
+  DZ.forEach(function(r){var k=katKey(r.produkt);if(!k)return;if(!info[k])info[k]={nazwa:r.produkt,ost:''};if((r.data||'')>info[k].ost)info[k].ost=r.data||'';});
+  var keys=Object.keys(info).filter(function(k){return !q||k.indexOf(q)>=0||String(info[k].nazwa||'').toUpperCase().replace(/\s/g,'').indexOf(q)>=0;})
+    .sort(function(a,b){return(info[b].ost||'').localeCompare(info[a].ost||'');});
+  el.innerHTML=keys.length?'':'<div class="empty">Brak produktów.</div>';
+  keys.forEach(function(k){
+    var e=kat[k],a=e?katAkt(e):null,ur=dzDla(k),row=document.createElement('div');row.className='pr-row';
+    row.innerHTML='<div class="pr-head"><span class="pr-key">'+esc(k)+'</span><span class="pr-name">'+esc(info[k].nazwa)+'</span>'+
+      (a?'<span class="pr-st">'+stTxt(a.s)+'</span>':'')+(ur.length?'<span class="pr-badge">⚙'+ur.length+'</span>':'')+'</div>';
+    row.querySelector('.pr-head').onclick=function(){
+      if(prOpen===k){history.back();return;}
+      var bylo=prOpen;prOpen=k;try{if(bylo)history.replaceState({tab:5,pr:1},'');else history.pushState({tab:5,pr:1},'');}catch(e){}renderProdukty();};
+    if(prOpen===k){
+      var body=document.createElement('div');body.className='pr-body';
+      if(e){
+        body.innerHTML='<div class="kat-top" style="margin-top:6px"><input class="pin kn" value="'+esc(e.nazwa)+'"><input class="pin ks" type="text" inputmode="decimal" style="flex:.55" value="'+(a?stTxt(a.s):'')+'"></div>'+
+          '<div class="kat-sub">'+e.n+'× w akordzie · ost. '+dPL(e.ost)+(e.hist.length>1?' · stawki: '+e.hist.map(function(h){return stTxt(h.s)+' ('+dPL(h.d)+')';}).join(' → '):'')+
+          ' <select class="km"><option value="">połącz z…</option>'+Object.keys(kat).filter(function(x){return x!==k;}).sort().map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></div>';
+        body.querySelector('.kn').onchange=function(ev){e.nazwa=ev.target.value.trim();persist();};
+        body.querySelector('.ks').onchange=function(ev){var v=wyNum(ev.target.value);if(!(v>0))return;if(!a||Math.abs(a.s-v)>1e-9)e.hist.push({s:v,d:new Date().toISOString().slice(0,10)});persist();renderProdukty();};
+        body.querySelector('.km').onchange=function(ev){var t=ev.target.value;if(!t)return;katPolacz(k,t);prOpen=t;renderProdukty();};
+      }
+      var nb=document.createElement('button');nb.className='kw-btn';nb.textContent='+ URUCHOMIENIE TEGO PRODUKTU';
+      nb.onclick=function(){prForm(null,info[k].nazwa||k);};body.appendChild(nb);
+      if(!ur.length){var em=document.createElement('div');em.style.cssText='font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px';em.textContent='Brak zapisanych ustawień.';body.appendChild(em);}
+      ur.forEach(function(r){body.appendChild(urKarta(r));});
+      row.appendChild(body);
+    }
+    el.appendChild(row);
+  });
+}
+function katPolacz(k,t){
+  var kat=S.katalog,e=kat[k],d=kat[t];if(!e||!d)return;
+  d.n+=e.n;if(e.ost>d.ost)d.ost=e.ost;
+  e.hist.forEach(function(h){if(!d.hist.some(function(x){return Math.abs(x.s-h.s)<1e-9;}))d.hist.push(h);});
+  d.hist.sort(function(x,y){return x.d.localeCompare(y.d);});
+  if(!S.katAlias)S.katAlias={};S.katAlias[k]=t;Object.keys(S.katAlias).forEach(function(x){if(S.katAlias[x]===k)S.katAlias[x]=t;});
+  delete kat[k];persist();
+}
+// formularz uruchomienia; nowy wpis dla znanego produktu wypełnia się ustawieniami z ostatniego uruchomienia
+function prForm(rec,produkt,kopia){
+  var box=document.getElementById('pr-form'),nowy=!rec||kopia,zrodlo=null;
+  if(!rec){
+    rec={produkt:produkt||'',data:new Date().toISOString().slice(0,10),photos:[]};
+    var last=dzDla(katKey(produkt))[0];
+    if(last){zrodlo=last;['maszyna','material','grubosc','temp1','temp2','temp3','stempel','stempel1','stempel2'].concat(UR_T.map(function(t){return t[0];})).forEach(function(f){if(last[f]!==undefined)rec[f]=last[f];});}
+  }
+  prEdit=nowy?null:rec.id;prFotos=(rec.photos||[]).slice();
+  var f=function(id,l,v,ph,typ){return'<label class="kw-f"><span>'+l+'</span><input class="pin" id="'+id+'" type="'+(typ||'text')+'" value="'+esc(v)+'" placeholder="'+(ph||'')+'"'+(typ==='number'?' inputmode="decimal"':'')+'></label>';};
+  box.innerHTML='<div class="ur-f"><div class="kw-sec" style="margin-top:0">'+(nowy?'NOWE URUCHOMIENIE':'EDYCJA URUCHOMIENIA')+'</div>'+
+    (zrodlo?'<div style="font-family:var(--mono);font-size:10px;color:var(--yellow);margin-bottom:6px">Wypełnione z uruchomienia z '+dPL(zrodlo.data)+' — popraw, co się zmieniło.</div>':'')+
+    (kopia?'<div style="font-family:var(--mono);font-size:10px;color:var(--yellow);margin-bottom:6px">Kopia ustawień — popraw, co się zmieniło.</div>':'')+
+    '<div class="kw-grid g2">'+f('u-produkt','PRODUKT',rec.produkt,'np. 801111')+f('u-data','DATA',rec.data,'','date')+'</div>'+
+    '<div class="kw-grid">'+f('u-maszyna','MASZYNA',rec.maszyna,'PEX / TF')+f('u-material','MATERIAŁ',rec.material,'HIPS')+f('u-grubosc','GRUBOŚĆ mm',rec.grubosc,'1.5','number')+'</div>'+
+    '<div class="kw-sec">TEMPERATURY PIECA °C</div><div class="kw-grid">'+f('u-temp1','SEKCJA 1',rec.temp1,'465','number')+f('u-temp2','SEKCJA 2',rec.temp2,'485','number')+f('u-temp3','SEKCJA 3',rec.temp3,'495','number')+'</div>'+
+    '<div class="kw-sec">CZASY CYKLU</div><div class="kw-grid">'+UR_T.map(function(t){return f('u-'+t[0],t[1],rec[t[0]],'00:00.00');}).join('')+'</div>'+
+    '<label class="kw-chk"><input type="checkbox" id="u-stempel"'+(rec.stempel?' checked':'')+'> stempel</label>'+
+    '<div class="kw-grid g2" id="u-st" style="'+(rec.stempel?'':'display:none')+'">'+f('u-stempel1','STEMPEL CZAS 1',rec.stempel1,'00:00.00')+f('u-stempel2','STEMPEL CZAS 2',rec.stempel2,'00:00.00')+'</div>'+
+    '<div class="kw-sec">KOMENTARZ</div><textarea id="u-kom" placeholder="uwagi, problemy, co zmieniłeś…">'+esc(rec.komentarz)+'</textarea>'+
+    '<div class="kw-sec">ZDJĘCIA</div><div class="ur-foto" id="u-foty"></div>'+
+    '<button class="kw-btn" id="u-aparat">📷 ZRÓB ZDJĘCIE</button><button class="kw-btn" id="u-galeria">🖼 Z GALERII</button>'+
+    '<input type="file" id="u-fa" accept="image/*" capture="environment" style="display:none"><input type="file" id="u-fg" accept="image/*" multiple style="display:none">'+
+    '<div style="margin-top:8px"><button class="kw-btn" id="u-zapisz" style="border-color:var(--green);color:var(--green)">ZAPISZ</button><button class="kw-btn" id="u-anuluj" style="border-color:var(--muted);color:var(--muted)">ANULUJ</button></div></div>';
+  var rysujFoty=function(){var fb=document.getElementById('u-foty');fb.innerHTML='';prFotos.forEach(function(p,i){var im=document.createElement('img');im.src=p;im.title='stuknij, aby usunąć';
+    im.onclick=function(){if(im.dataset.c!=='1'){im.dataset.c='1';im.style.outline='2px solid var(--red)';return;}prFotos.splice(i,1);rysujFoty();};fb.appendChild(im);});};
+  rysujFoty();
+  var dodaj=function(ev){var fs=[].slice.call(ev.target.files||[]);Promise.all(fs.map(kompresuj)).then(function(r){r.forEach(function(x){if(x)prFotos.push(x);});rysujFoty();});ev.target.value='';};
+  document.getElementById('u-fa').onchange=dodaj;document.getElementById('u-fg').onchange=dodaj;
+  document.getElementById('u-aparat').onclick=function(){document.getElementById('u-fa').click();};
+  document.getElementById('u-galeria').onclick=function(){document.getElementById('u-fg').click();};
+  document.getElementById('u-stempel').onchange=function(e){document.getElementById('u-st').style.display=e.target.checked?'':'none';};
+  document.getElementById('u-anuluj').onclick=function(){history.back();};
+  document.getElementById('u-zapisz').onclick=function(){
+    var g=function(id){var x=document.getElementById(id);return x?x.value.trim():'';};
+    if(!g('u-produkt')){document.getElementById('u-produkt').focus();return;}
+    var st=document.getElementById('u-stempel').checked;
+    var out={id:prEdit||Date.now(),produkt:g('u-produkt'),data:g('u-data')||new Date().toISOString().slice(0,10),maszyna:g('u-maszyna'),
+      material:g('u-material'),grubosc:g('u-grubosc'),operator:rec.operator||'',temp1:g('u-temp1'),temp2:g('u-temp2'),temp3:g('u-temp3'),
+      stempel:st,stempel1:st?g('u-stempel1'):'',stempel2:st?g('u-stempel2'):'',komentarz:g('u-kom'),photos:prFotos.slice()};
+    UR_T.forEach(function(t){out[t[0]]=g('u-'+t[0]);});
+    dzZapisz(out,function(){box.innerHTML='';prOpen=katKey(out.produkt);document.getElementById('prSzukaj').value='';
+      try{history.replaceState({tab:5,pr:1},'');}catch(e){}renderProdukty();});
+  };
+  try{if(!(history.state&&history.state.form))history.pushState({tab:5,form:1},'');}catch(e){}
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+// skok z formularza wpisu do ustawień produktu
+function prPokaz(k){prOpen=k;goTab(5);setTimeout(function(){var r=document.querySelector('#pr-lista .pr-body');if(r)r.parentNode.scrollIntoView({behavior:'smooth',block:'start'});},50);}
+function prNoweZWpisu(opis){goTab(5);prForm(null,opis);}
+
+// ── KATALOG PRODUKTÓW ──
+// klucz: najdłuższy numer w nazwie (min. 4 cyfry, z literami na końcu np. 7230435AA); bez numeru — sama nazwa bez znaków
+function prodKey(opis){
+  var u=String(opis||'').toUpperCase(),m=u.match(/\d{4,}[A-Z]{0,3}/g);
+  if(m){m.sort(function(a,b){return b.length-a.length;});return m[0];}
+  var n=u.replace(/[^A-Z0-9ĄĆĘŁŃÓŚŹŻ]/g,'');
+  return n.length>=2?n:'';
+}
+function katKey(opis){var k=prodKey(opis),a=S.katAlias||{},g=0;while(k&&a[k]&&g++<10)k=a[k];return k;}
+function katNote(opis,stawka,data){
+  var k=katKey(opis),st=parseFloat(stawka);if(!k||!(st>0)||st>=20)return; // >=20 zł to kwota dnia, nie stawka za sztukę
+  if(!S.katalog)S.katalog={};
+  var e=S.katalog[k]||(S.katalog[k]={nazwa:'',hist:[],n:0,ost:''});
+  e.nazwa=String(opis).trim()||e.nazwa;e.n++;if(!e.ost||data>e.ost)e.ost=data;
+  var h=e.hist,last=h[h.length-1];
+  if(!last||Math.abs(last.s-st)>1e-9){
+    // wpis z przeszłości wstawiamy chronologicznie
+    var pos=h.length;while(pos>0&&h[pos-1].d>data)pos--;
+    if(pos>0&&Math.abs(h[pos-1].s-st)<1e-9)return;
+    if(pos<h.length&&Math.abs(h[pos].s-st)<1e-9){h[pos].d=data;return;}
+    h.splice(pos,0,{s:st,d:data});
+  }
+}
+function katBuild(){
+  if(S.katalog)return;
+  S.katalog={};
+  var all=[];Object.keys(S.miesiac).forEach(function(m){(S.miesiac[m].wpisy||[]).forEach(function(w){if(w.typ==='A')all.push(w);});});
+  all.sort(function(a,b){return a.data.localeCompare(b.data);});
+  all.forEach(function(w){(w.pozycje||[]).forEach(function(p){katNote(p.opis,p.stawka,w.data);});});
+  persist();
+}
+function katAkt(e){return e.hist.length?e.hist[e.hist.length-1]:null;}
+function dPL(d){return d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(2,4):'';}
+function stTxt(v){return String(v).replace('.',',');}
+function katSugestie(i,box,card,typing){
+  box.innerHTML='';var kat=S.katalog||{},op=fPoz[i].opis||'',k=katKey(op);
+  if(!op.trim())return;
+  var stIn=card.querySelector('.poz-r2 input');
+  var ustaw=function(st){fPoz[i].stawka=String(st);if(stIn){stIn.value=st;stIn.dispatchEvent(new Event('input'));}box.innerHTML='';};
+  var e=k&&kat[k];
+  if(e){
+    var a=katAkt(e);
+    if(typing&&!fPoz[i].stawka){ustaw(a.s);}
+    var info=document.createElement('div');info.className='kat-info';
+    info.textContent='📦 '+k+' · '+stTxt(a.s)+' zł od '+dPL(a.d)+(e.hist.length>1?' · wcześniej '+e.hist.slice(0,-1).reverse().slice(0,2).map(function(h){return stTxt(h.s);}).join(', '):'');
+    box.appendChild(info);
+    var urs=dzDla(k);
+    if(urs.length){var cu=document.createElement('button');cu.className='kat-chip ust';cu.textContent='⚙ ustawienia ('+dPL(urs[0].data)+')';cu.addEventListener('click',function(){prPokaz(k);});box.appendChild(cu);}
+    if(String(fPoz[i].stawka)!==String(a.s)){
+      var c=document.createElement('button');c.className='kat-chip';c.textContent='wstaw '+stTxt(a.s);
+      c.addEventListener('click',function(){ustaw(a.s);});box.appendChild(c);
+    }
+    return;
+  }
+  var urs0=dzDla(k);
+  if(urs0.length){var cu0=document.createElement('button');cu0.className='kat-chip ust';cu0.textContent='⚙ ustawienia ('+dPL(urs0[0].data)+')';cu0.addEventListener('click',function(){prPokaz(k);});box.appendChild(cu0);return;}
+  // brak dokładnego trafienia — podpowiedzi po fragmencie numeru albo nazwy
+  var q=op.toUpperCase().replace(/[^A-Z0-9ĄĆĘŁŃÓŚŹŻ]/g,'');if(q.length<3)return;
+  var digits=(op.match(/\d{3,}/g)||[]).sort(function(a,b){return b.length-a.length;})[0];
+  var hits=Object.keys(kat).filter(function(key){
+    var nm=(kat[key].nazwa||'').toUpperCase().replace(/[^A-Z0-9ĄĆĘŁŃÓŚŹŻ]/g,'');
+    return(digits&&key.indexOf(digits)>=0)||nm.indexOf(q)>=0||key.indexOf(q)>=0;
+  }).sort(function(a,b){return(kat[b].ost||'').localeCompare(kat[a].ost||'');}).slice(0,3);
+  hits.forEach(function(key){
+    var a=katAkt(kat[key]),c=document.createElement('button');c.className='kat-chip alt';
+    c.textContent=(kat[key].nazwa||key)+' · '+stTxt(a.s);
+    c.addEventListener('click',function(){
+      fPoz[i].opis=kat[key].nazwa||key;var oi=card.querySelector('.poz-r1 input');if(oi)oi.value=fPoz[i].opis;
+      ustaw(a.s);katSugestie(i,box,card,false);
+    });
+    box.appendChild(c);
+  });
+}
+function renderKatalog(){
+  var el=document.getElementById('kat-lista');if(!el)return;
+  var kat=S.katalog||{},q=(document.getElementById('katSzukaj').value||'').toUpperCase();
+  var keys=Object.keys(kat).filter(function(k){return !q||k.indexOf(q)>=0||(kat[k].nazwa||'').toUpperCase().indexOf(q)>=0;})
+    .sort(function(a,b){return(kat[b].ost||'').localeCompare(kat[a].ost||'');});
+  if(!keys.length){el.innerHTML='<div class="empty" style="padding:12px">Brak produktów.</div>';return;}
+  el.innerHTML='';
+  var all=Object.keys(kat).sort();
+  keys.forEach(function(k){
+    var e=kat[k],a=katAkt(e),row=document.createElement('div');row.className='kat-row';
+    row.innerHTML='<div class="kat-top"><span class="kat-key">'+k+'</span>'+
+      '<input class="pin kn" value="'+(e.nazwa||'').replace(/"/g,'&quot;')+'">'+
+      '<input class="pin ks" type="text" inputmode="decimal" style="flex:.55" value="'+(a?stTxt(a.s):'')+'"></div>'+
+      '<div class="kat-sub">'+e.n+'× · ost. '+dPL(e.ost)+(e.hist.length>1?' · historia: '+e.hist.map(function(h){return stTxt(h.s)+' ('+dPL(h.d)+')';}).join(' → '):'')+
+      ' <select class="km"><option value="">połącz z…</option>'+all.filter(function(x){return x!==k;}).map(function(x){return'<option value="'+x+'">'+x+'</option>';}).join('')+'</select>'+
+      ' <button class="bdel-sm kd" title="Usuń">✕</button></div>';
+    row.querySelector('.kn').addEventListener('change',function(ev){e.nazwa=ev.target.value.trim();persist();});
+    row.querySelector('.ks').addEventListener('change',function(ev){
+      var v=wyNum(ev.target.value);if(!(v>0)){ev.target.value=a?stTxt(a.s):'';return;}
+      if(!a||Math.abs(a.s-v)>1e-9)e.hist.push({s:v,d:new Date().toISOString().slice(0,10)});
+      persist();renderKatalog();});
+    row.querySelector('.km').addEventListener('change',function(ev){
+      var t=ev.target.value;if(!t)return;var d=kat[t];
+      d.n+=e.n;if(e.ost>d.ost)d.ost=e.ost;
+      e.hist.forEach(function(h){var dup=d.hist.some(function(x){return Math.abs(x.s-h.s)<1e-9;});if(!dup)d.hist.push(h);});
+      d.hist.sort(function(x,y){return x.d.localeCompare(y.d);});
+      if(!S.katAlias)S.katAlias={};S.katAlias[k]=t;
+      Object.keys(S.katAlias).forEach(function(x){if(S.katAlias[x]===k)S.katAlias[x]=t;});
+      delete kat[k];persist();renderKatalog();});
+    var bd=row.querySelector('.kd');
+    bd.addEventListener('click',function(){
+      if(bd.dataset.c!=='1'){bd.dataset.c='1';bd.textContent='?';return;}
+      delete kat[k];persist();renderKatalog();});
+    el.appendChild(row);
+  });
+}
+
+// ── STAWKI MIESIĄCA ──
+// od LIVE_OD wpisy przeliczane są na bieżąco z aktualnych stawek; starsze miesiące zostają z kwotami z zapisu
+// (stawka godzinowa 22,10 obowiązuje od sierpnia 2026, wcześniej była inna)
+var LIVE_OD='2026-08';
+var PLACA_MIN={'2025':4666,'2026':4806,'2027':4950};
+function placaMin(y){var pm=S.settings.placaMin||{};return pm[y]||PLACA_MIN[y]||null;}
+// dodatek nocny: 20% stawki godzinowej z płacy minimalnej = płaca min. / godziny pracy w miesiącu × 20%
+function nocnaMies(m){
+  var pm=placaMin(String(m).slice(0,4)),h=(getMiesiac(m).dni||0)*8;
+  if(!pm||!h)return S.settings.stawki.nocna;
+  return Math.round(pm/h*0.2*100)/100;
+}
+function stawkiMies(m){var st=S.settings.stawki,su=stawkaUrlopowaSzac(m);return{g:st.godzinowa,u:su?Math.round(su.st*100)/100:st.urlopowa,n:nocnaMies(m),s:st.sobota};}
+// uzupełnij stawki godzinówki/urlopu w starych wpisach (z kwoty, którą wtedy policzono), żeby przeliczanie ich nie zmieniło
+function uzupelnijStawki(){
+  Object.keys(S.miesiac).forEach(function(m){(S.miesiac[m].wpisy||[]).forEach(function(w){
+    if((w.typ==='G'&&!w.stG)||(w.typ==='URL'&&!w.stU)){
+      var h=parseH(w.czas);if(!h)return;
+      var st=S.settings.stawki,dod=(parseH(w.dodN)||0)*(st.nocna||0)+(parseInt(w.dodS)===1?st.sobota:0);
+      var r=Math.round(((w.total||0)-dod)/h*100)/100;
+      if(r>0){if(w.typ==='G')w.stG=r;else w.stU=r;}
+    }
+  });});
+}
+function przeliczWszystko(){
+  Object.keys(S.miesiac).forEach(function(m){if(m<LIVE_OD)return;(S.miesiac[m].wpisy||[]).forEach(function(w){
+    var r=liczWpis(w,m);w.total=r.total;w.breakdown=r.lines;
+  });});
+}
+// współczynnik netto z ostatniego wpisanego paska (do wypłaty / brutto z paska)
+function nettoZPaska(){
+  var ks=S.kwitki||{},ms=Object.keys(ks).sort().reverse();
+  for(var i=0;i<ms.length;i++){var k=ks[ms[i]];
+    if(typeof k.wypl==='number'&&typeof k.zas==='number'&&typeof k.akd==='number'){
+      var b=k.zas+k.akd+kwN(k.sila)+kwN(k.noc)+kwN(k.inne);if(b>0)return{w:k.wypl/b,m:ms[i]};}}
+  return null;
+}
+
+// ── PŁACA MINIMALNA ──
+function renderPlacaMin(){
+  var el=document.getElementById('pm-lista');if(!el)return;
+  var pm=Object.assign({},PLACA_MIN,S.settings.placaMin||{}),ys=Object.keys(pm).sort();
+  var next=String(+ys[ys.length-1]+1);
+  el.innerHTML='<div class="kw-grid">'+ys.concat([next]).map(function(y){
+    return'<label class="kw-f"><span>'+y+'</span><input class="pin" type="text" inputmode="decimal" data-y="'+y+'" value="'+(pm[y]?fmt(pm[y]):'')+'" placeholder="—"></label>';}).join('')+'</div>';
+  el.querySelectorAll('input').forEach(function(inp){inp.addEventListener('change',function(){
+    if(!S.settings.placaMin)S.settings.placaMin={};var v=wyNum(inp.value),y=inp.getAttribute('data-y');
+    if(v)S.settings.placaMin[y]=v;else delete S.settings.placaMin[y];
+    persist();renderPlacaMin();renderDash();});});
+  var m=curM();document.getElementById('pm-info').textContent='Nocna w '+monthLabel(m)+': '+stTxt(nocnaMies(m))+' zł/h ('+((getMiesiac(m).dni||0)*8)+' h)';
+}
+// ── KOPIA ZAPASOWA ──
+function kopiaInfo(){
+  var el=document.getElementById('kopia-info');if(!el)return;
+  var d=S.ostatniaKopia;el.textContent=d?'Ostatnia kopia: '+dPL(d):'Nie zrobiono jeszcze kopii.';
+  el.style.color=!d||(Date.now()-new Date(d).getTime())>30*864e5?'var(--yellow)':'var(--muted)';
+}
+function kopiaDane(){
+  var dzis=new Date().toISOString().slice(0,10);
+  var zf=document.getElementById('kopiaFoto'),foto=!zf||zf.checked;
+  var dz=DZ.map(function(r){return foto?r:Object.assign({},r,{photos:[]});});
+  return{dzis:dzis,name:'akord-kopia-'+dzis+'.json',json:JSON.stringify(Object.assign({},S,{ostatniaKopia:dzis,dziennik:dz}))};
+}
+function kopiaOk(d,gdzie){S.ostatniaKopia=d.dzis;persist();kopiaInfo();var el=document.getElementById('kopia-info');el.textContent+=' — '+gdzie;}
+function kopiaBlad(msg){var el=document.getElementById('kopia-info');el.textContent=msg;el.style.color='var(--red)';}
+// udostępnianie: Android przepuszcza tylko niektóre typy plików, więc kopia idzie jako text/plain z końcówką .json
+function eksportuj(){
+  try{
+    // Chrome na Androidzie sprawdza też końcówkę nazwy — .json odrzuca, .txt przepuszcza
+    var d=kopiaDane(),file=new File([d.json],d.name.replace(/\.json$/,'.txt'),{type:'text/plain'});
+    if(!navigator.share||!(navigator.canShare&&navigator.canShare({files:[file]}))){pobierzKopie();return;}
+    navigator.share({files:[file],title:d.name}).then(function(){kopiaOk(d,'udostępniono '+file.name);})
+      .catch(function(e){if(e&&e.name==='AbortError')kopiaBlad('Anulowano — kopia nie została zapisana.');else{kopiaBlad('Udostępnianie nie zadziałało ('+(e&&e.name||e)+'), pobieram plik…');pobierzKopie();}});
+  }catch(e){kopiaBlad('Błąd: '+e.message+' — pobieram plik…');pobierzKopie();}
+}
+function pobierzKopie(){
+  try{
+    var d=kopiaDane(),url='data:application/json;charset=utf-8,'+encodeURIComponent(d.json);
+    var a=document.createElement('a');a.href=url;a.download=d.name;a.style.display='none';document.body.appendChild(a);a.click();
+    setTimeout(function(){a.remove();},1000);kopiaOk(d,'plik '+d.name+' w folderze Pobrane');
+  }catch(e){kopiaBlad('Nie udało się pobrać: '+e.message);}
+}
+function wczytaj(file){
+  var rd=new FileReader();
+  rd.onload=function(){
+    var el=document.getElementById('kopia-info');
+    try{
+      var d=JSON.parse(rd.result);
+      if(!d||!d.miesiac||!d.settings)throw new Error('to nie jest kopia kalkulatora');
+      var n=Object.keys(d.miesiac).reduce(function(a,m){return a+((d.miesiac[m].wpisy||[]).length);},0);
+      var pel=Object.keys(d.miesiac).filter(function(m){return(d.miesiac[m].wpisy||[]).length;}).sort();
+      el.innerHTML='Kopia: '+pel.length+' mies. z wpisami'+(d.dziennik?', '+d.dziennik.length+' uruchomień':'')+(pel.length?' ('+monthLabel(pel[0])+' – '+monthLabel(pel[pel.length-1])+')':'')+', '+n+' wpisów. <button class="kw-btn" id="bImpOk" style="border-color:var(--red);color:var(--red)">ZASTĄP OBECNE DANE</button>';
+      document.getElementById('bImpOk').addEventListener('click',function(){
+        var dz=d.dziennik||[];delete d.dziennik;
+        localStorage.setItem('akord4',JSON.stringify(d));
+        // uruchomienia z kopii dopisujemy do bazy (te same id nadpisują się, zdjęć z obecnej bazy nie kasujemy, gdy kopia była bez zdjęć)
+        var i=0,dalej=function(){if(i>=dz.length){location.reload();return;}var r=dz[i++],o=DZ.find(function(x){return x.id===r.id;});
+          if(o&&(!r.photos||!r.photos.length))r.photos=o.photos||[];dzZapisz(r,dalej);};dalej();});
+    }catch(e){el.textContent='Nie da się wczytać: '+e.message;el.style.color='var(--red)';}
+  };
+  rd.readAsText(file);
+}
+
+// godziny przepracowane w miesiącu (do stawki urlopowej): godziny w miesiącu − nieobecności
+function kwGodzPrac(m,k){k=k||kwGet(m);var a=kwAuto(m,k),g=kwVal(k,a,'godz'),n=kwVal(k,a,'nieob');return g?g-(n||0):0;}
+// stawka urlopowa: podstawa + dodatek akordowy / godziny przepracowane, z maks. 3 poprzednich miesięcy z paskiem
+// (w listopadzie: 22,10 + 3989,70 / 152 h = 48,35 — zgadza się z siłą wyższą na pasku)
+function stawkaUrlopowaSzac(m){
+  var ks=S.kwitki||{},ms=Object.keys(ks).filter(function(x){return x<m&&typeof ks[x].akd==='number'&&typeof ks[x].zas==='number';}).sort().reverse().slice(0,3);
+  var sa=0,sh=0;ms.forEach(function(x){var h=kwGodzPrac(x,ks[x]);if(h>0){sa+=ks[x].akd;sh+=h;}});
+  return sh>0?{st:S.settings.stawki.godzinowa+sa/sh,z:ms}:null;
+}
+
+// ── KWITKI: wykaz akordu + pasek wypłaty ──
+function rozbicie(m){
+  var stG=S.settings.stawki.godzinowa,stN=nocnaMies(m),stS=S.settings.stawki.sobota;
+  var r={akord:0,przestoje:0,urlop:0,nocki:0,soboty:0,bon:0,nockiH:0,sobotyN:0};
+  getMiesiac(m).wpisy.forEach(function(w){
+    if(w.typ==='A'){
+      (w.pozycje||[]).forEach(function(p){
+        r.akord+=(parseFloat(p.stawka)||0)*(parseFloat(p.ilosc)||0)+(parseFloat(p.uruch)||0);
+        r.przestoje+=((parseH(p.przP)||0)+(parseH(p.przA)||0))*stG;
+      });
+    } else if(w.typ==='G'){r.przestoje+=(parseH(w.czas)||0)*stG;}
+    else if(w.typ==='URL'||w.typ==='SW'){var lt=liczWpis(w,m).total;r.urlop+=lt-(parseH(w.dodN)||0)*stN-(parseInt(w.dodS)===1?stS:0);}
+    else if(w.typ==='BON'){r.bon+=w.bonKwota||0;}
+    if(w.typ!=='BON'){
+      var n=parseH(w.dodN)||0;r.nockiH+=n;r.nocki+=n*stN;
+      if(parseInt(w.dodS)===1){r.soboty+=stS;r.sobotyN++;}
+    }
+  });
+  return r;
+}
+var KW_F=[
+  {k:'suma',l:'SUMA AKORDU',s:'w'},{k:'czasAk',l:'CZAS ZAMELDOWANY (H)',s:'w',h:1},{k:'wg',l:'WYRÓWNANIE (WG)',s:'w'},{k:'zeszyt',l:'GODZINY Z ZESZYTU',s:'w',h:1},{k:'wyr',l:'WYRÓŻNIENIE',s:'w'},
+  {k:'godz',l:'GODZINY W MIESIĄCU',s:'p',h:1},{k:'nieob',l:'NIEOBECNOŚCI (H)',s:'p',h:1},
+  {k:'zas',l:'ZASADNICZE',s:'p'},{k:'akd',l:'DODATEK AKORDOWY',s:'p'},{k:'sila',l:'SIŁA WYŻSZA / URLOP',s:'p'},{k:'noc',l:'GODZINY NOCNE (ZŁ)',s:'p'},
+  {k:'inne',l:'INNE (BRUTTO)',s:'p'},{k:'wypl',l:'DO WYPŁATY (→ ROCZNE)',s:'p'}
+];
+function kwGet(m){if(!S.kwitki)S.kwitki={};if(!S.kwitki[m])S.kwitki[m]={};return S.kwitki[m];}
+function kwN(v){return typeof v==='number'?v:0;}
+function kwSign(v){return(v>=0?'+':'−')+fmt(Math.abs(v));}
+function kwHM(h){var neg=h<0;h=Math.abs(h);var mm=Math.round(h*60);return(neg?'−':'')+Math.floor(mm/60)+':'+('0'+mm%60).slice(-2);}
+// godziny: "112:25:51", "112:26", "112,43"
+function kwH(v){
+  v=String(v||'').trim();if(!v)return null;
+  if(/[:]/.test(v)){var p=v.split(':');return(+p[0]||0)+(+p[1]||0)/60+(+p[2]||0)/3600;}
+  var n=parseFloat(v.replace(',','.'));return isNaN(n)?null:n;
+}
+// wartości domyślne, gdy pole puste: godziny = dni pracujące × 8, nieobecności = wpisy urlopowe, czas akordu = suma meldunków
+function kwAuto(m,k){
+  var a={godz:(getMiesiac(m).dni||0)*8,nieob:0,czasAk:null};
+  getMiesiac(m).wpisy.forEach(function(w){if(w.typ==='URL'||w.typ==='SW')a.nieob+=parseH(w.czas)||8;});
+  if(k.meld&&k.meld.length)a.czasAk=k.meld.reduce(function(x,r){return x+r.h;},0);
+  return a;
+}
+function kwVal(k,a,key){return typeof k[key]==='number'?k[key]:a[key];}
+function renderKwitki(){
+  var area=document.getElementById('kw-area');if(!area)return;
+  var m=curM(),k=kwGet(m),r=rozbicie(m),auto=kwAuto(m,k),stG=S.settings.stawki.godzinowa;
+  var card=document.createElement('div');card.className='year-card';
+  var fields=function(sec){return KW_F.filter(function(f){return f.s===sec;}).map(function(f){
+    var has=typeof k[f.k]==='number',val=has?(f.h?kwHM(k[f.k]):fmt(k[f.k])):'';
+    var ph=f.h&&auto[f.k]!==null&&auto[f.k]!==undefined?'auto '+kwHM(auto[f.k]):'—';
+    return'<label class="kw-f"><span>'+f.l+'</span><input class="pin" type="text" inputmode="decimal" data-k="'+f.k+'"'+(f.h?' data-h="1"':'')+' value="'+val+'" placeholder="'+ph+'"></label>';}).join('');};
+  var h='<div class="kw-sec">WYKAZ AKORDU</div><div class="kw-grid">'+fields('w')+'</div>'+
+    '<div class="kw-sec">PASEK WYPŁATY</div><div class="kw-grid">'+fields('p')+'</div>';
+  var res=[];
+  if(typeof k.suma==='number'){
+    var dA=k.suma-r.akord;
+    res.push('Akord: wykaz <b>'+fmt(k.suma)+'</b> · moje '+fmt(r.akord)+' → <b style="color:'+(Math.abs(dA)<20?'var(--green)':'var(--yellow)')+'">'+kwSign(dA)+'</b>');
+  }
+  var czAx=kwVal(k,auto,'czasAk');
+  if(typeof k.suma==='number'&&czAx){
+    // st ak = akord / czas zameldowany; st wyr = st ak − stawka godzinowa (to, co ponad podstawę daje godzina akordu)
+    var stAk=k.suma/czAx,stWyr=stAk-stG;
+    res.push('Stawka akordowa <b>'+fmt(stAk)+'</b> zł/h · wyrównawcza <b>'+fmt(stWyr)+'</b> zł/h');
+    if(typeof k.zeszyt==='number'){
+      var hz=Math.round(k.zeszyt),ew=hz*stWyr,dw=kwN(k.wg)-ew;
+      res.push('Wyrównanie: zeszyt '+kwHM(k.zeszyt)+' ≈ '+hz+' h × '+fmt(stWyr)+' = <b>'+fmt(ew)+'</b>'+(typeof k.wg==='number'?' · na kartce '+fmt(k.wg)+' → <b style="color:'+(Math.abs(dw)<=2?'var(--green)':'var(--yellow)')+'">'+kwSign(dw)+'</b>':''));
+    }
+  }
+  if(typeof k.zas==='number'&&typeof k.akd==='number'){
+    var hPr=kwGodzPrac(m,k);
+    if(hPr>0){
+      var stUr=stG+k.akd/hPr;
+      res.push('Stawka urlopowa wg paska: <b>'+fmt(stUr)+'</b> zł/h = '+stTxt(stG)+' + '+fmt(k.akd)+' / '+kwHM(hPr)+' h');
+      var nb=kwVal(k,auto,'nieob');
+      if(kwN(k.sila)&&nb){var su=nb*stUr,sw=su*0.5;res.push('Nieobecność '+kwHM(nb)+' h: urlop '+fmt(su)+' / siła wyższa 50% '+fmt(sw)+' · na pasku '+fmt(k.sila));}
+    }
+  }
+  if(typeof k.zas==='number'&&typeof k.akd==='number'){
+    var brt=k.zas+k.akd+kwN(k.sila)+kwN(k.noc)+kwN(k.inne),kb=bruttoSum(m)+kwN(k.wg)+kwN(k.wyr),firm=false;
+    var czA0=kwVal(k,auto,'czasAk'),godz0=kwVal(k,auto,'godz');
+    if(czA0!==null&&czA0!==undefined&&godz0){firm=true;kb=r.akord+Math.round(godz0-kwVal(k,auto,'nieob')-czA0)*stG+r.nocki+r.soboty+r.urlop+r.bon+kwN(k.wg)+kwN(k.wyr);}
+    res.push('Brutto z paska <b>'+fmt(brt)+'</b> · '+(firm?'wyliczone jak w firmie':'kalkulator'+(kwN(k.wg)||kwN(k.wyr)?' + WG + wyróżn.':''))+' '+fmt(kb)+' → <b style="color:'+(Math.abs(brt-kb)<=20?'var(--green)':'var(--red)')+'">'+kwSign(brt-kb)+'</b>');
+    if(typeof k.suma==='number'){
+      // tak liczy firma: cały czas obecności poza akordem × stawka godzinowa (zaokrąglony do pełnych godzin)
+      var poza=k.zas+k.akd-k.suma-kwN(k.wg)-kwN(k.wyr),noc=kwN(k.noc);
+      var godz=kwVal(k,auto,'godz'),nieob=kwVal(k,auto,'nieob'),czA=kwVal(k,auto,'czasAk');
+      res.push('Poza akordem na pasku: <b>'+fmt(poza)+'</b> = '+(poza/stG).toFixed(2).replace('.',',')+' h × '+stTxt(stG));
+      if(czA!==null&&czA!==undefined&&godz){
+        var hPoza=godz-nieob-czA,hR=Math.round(hPoza),ocz=hR*stG,full=ocz+r.nocki+r.soboty,d=poza+noc-full;
+        res.push('Godziny: '+kwHM(godz)+(nieob?' − nieob. '+kwHM(nieob):'')+' − akord '+kwHM(czA)+' = <b>'+kwHM(hPoza)+'</b> (≈'+hR+' h)');
+        res.push('Należy się: '+hR+' h × '+stTxt(stG)+' = '+fmt(ocz)+(r.nocki?' + nocki '+fmt(r.nocki)+' ('+kwHM(r.nockiH)+' h)':'')+(r.soboty?' + soboty '+fmt(r.soboty):'')+' = <b>'+fmt(full)+'</b>');
+        if(r.nocki||noc)res.push('Nocki na pasku: '+fmt(noc)+' · u Ciebie '+fmt(r.nocki)+' → <b style="color:'+(Math.abs(noc-r.nocki)<=5?'var(--green)':'var(--red)')+'">'+kwSign(noc-r.nocki)+'</b>');
+        res.push('Wpisane przez Ciebie przestoje: '+kwHM(r.przestoje/stG)+' h — firma płaci za cały czas poza akordem');
+        var col=Math.abs(d)<=20?'var(--green)':(d<0?'var(--red)':'var(--yellow)');
+        res.push('Różnica: <b style="color:'+col+'">'+kwSign(d)+' zł</b>');
+        if(d<-20){
+          var hint=[];
+          if(r.nocki>0&&Math.abs(-d-r.nocki)<=Math.max(20,r.nocki*0.15))hint.push('nocki ('+fmt(r.nocki)+')');
+          if(r.soboty>0&&Math.abs(-d-r.soboty)<=Math.max(20,r.soboty*0.15))hint.push('soboty ('+fmt(r.soboty)+')');
+          if(r.nocki>0&&r.soboty>0&&Math.abs(-d-r.nocki-r.soboty)<=30)hint.push('nocki + soboty');
+          if(hint.length)res.push('<b style="color:var(--red)">Brakuje: '+hint.join(', ')+'</b>');
+          else if(r.nocki>0&&-d<r.nocki)res.push('<b style="color:var(--red)">≈ '+kwHM(-d/nocnaMies(m))+' h nocnych z '+kwHM(r.nockiH)+'</b>');
+        }
+      } else res.push('Wklej wykaz poniżej albo wpisz czas zameldowany, żeby policzyć godziny poza akordem.');
+      if(kwN(k.sila))res.push('Siła wyższa/urlop na pasku: '+fmt(k.sila)+' · u Ciebie '+fmt(r.urlop));
+    }
+  }
+  if(!res.length)res.push('Wpisz sumę akordu z wykazu oraz zasadnicze i dodatek akordowy z paska, żeby zobaczyć porównanie.');
+  h+='<div class="kw-res">'+res.join('<br>')+'</div>';
+  card.innerHTML='<div class="year-title">🧾 KWITKI — '+monthLabel(m)+'</div>'+h;
+  area.innerHTML='';area.appendChild(card);
+  card.querySelectorAll('input[data-k]').forEach(function(inp){inp.addEventListener('change',function(){
+    var key=inp.getAttribute('data-k'),v=inp.getAttribute('data-h')?kwH(inp.value):wyNum(inp.value);
+    if(v===null)delete k[key];else k[key]=v;
+    if(key==='wypl'){kwDoRocznego(m,v);}
+    persist();renderKwitki();});});
+  area.appendChild(buildMeldCard(m,k));
+}
+function kwDoRocznego(m,v){
+  // wypłata za dany miesiąc przychodzi w następnym — tam ląduje w zestawieniu rocznym
+  wyEnsure();var y=+m.slice(0,4),i=parseInt(m.slice(5,7),10);if(i>11){i=0;y++;}y=String(y);
+  if(!S.wyplaty[y])S.wyplaty[y]={m:[null,null,null,null,null,null,null,null,null,null,null,null],nagroda:null};
+  S.wyplaty[y].m[i]=v;
+}
+
+// import tekstu z Obiektywu Google: daty, czasy i st×czas wyłapywane wg wyglądu
+function parseWykaz(t){
+  var dates=[],times=[],sx=[],re,mm;
+  re=/(^|[^\d])(\d{2})[. ](\d{2})\.(20\d{2})(?!\d)/g;
+  while((mm=re.exec(t)))dates.push(mm[4]+'-'+mm[3]+'-'+mm[2]);
+  re=/(^|[^\d.:])(\d{1,3})[:.](\d{2})[:.](\d{2})(?![\d.:])/g;
+  var total=null;
+  while((mm=re.exec(t))){var hh=+mm[2],v=hh+(+mm[3])/60+(+mm[4])/3600;if(mm[2].length===3||hh>=24){total=v;continue;}times.push(v);}
+  re=/(\d+[.,]\d+)\s*(PRAWDA|FA[ŁL]SZ)/g;
+  while((mm=re.exec(t)))sx.push(parseFloat(mm[1].replace(',','.')));
+  var st=22.1,sm=t.match(/\b(\d{2})[.,](\d)\b(?=[^\n]*\n?[^\n]*(PRAWDA|FA))/);if(sm)st=parseFloat(sm[1]+'.'+sm[2]);
+  var suma=null,lines=t.split(/\n/),si=-1;
+  for(var i=0;i<lines.length;i++){if(/suma/i.test(lines[i])){si=i;break;}}
+  if(si>=0)for(var j=si;j<lines.length;j++){var x=lines[j].trim().match(/^(\d{3,5}[.,]\d{1,2})$/);if(x){suma=parseFloat(x[1].replace(',','.'));break;}}
+  var rows=[],n=Math.min(dates.length,times.length);
+  for(var r=0;r<n;r++){var ok=sx.length===times.length?Math.abs(sx[r]-times[r]*st)<0.06:null;rows.push({d:dates[r],h:times[r],ok:ok});}
+  return{dates:dates.length,times:times.length,sx:sx.length,rows:rows,total:total,suma:suma,st:st};
+}
+function mojeGodziny(m){
+  var o={};
+  getMiesiac(m).wpisy.forEach(function(w){
+    if(w.typ!=='A')return;
+    var h=0;(w.pozycje||[]).forEach(function(p){h+=parseH(p.czas)||0;});
+    if(!h)h=parseH(w.czas)||0;
+    o[w.data]=(o[w.data]||0)+h;
+  });
+  return o;
+}
+var kwParsed=null;
+function buildMeldCard(m,k){
+  var card=document.createElement('div');card.className='year-card';
+  var h='<div class="year-title">📋 MELDUNKI Z WYKAZU (dzień po dniu)</div>'+
+    '<div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px">Zeskanuj wykaz, w Zdjęciach Google: Obiektyw → Tekst → Kopiuj, wklej tutaj.</div>'+
+    '<textarea class="kw-ta" id="kwTxt" placeholder="wklej tekst z Obiektywu…"></textarea>'+
+    '<button class="kw-btn" id="kwParse">ANALIZUJ</button>';
+  if(kwParsed&&kwParsed.m===m){
+    var p=kwParsed.p,good=p.dates===p.times&&p.times===p.sx&&p.rows.length>0;
+    var bad=p.rows.filter(function(r){return r.ok===false;}).length;
+    var sumH=p.rows.reduce(function(a,r){return a+r.h;},0);
+    h+='<div class="kw-res">Daty <b>'+p.dates+'</b> · czasy <b>'+p.times+'</b> · st×czas <b>'+p.sx+'</b>'+
+      (good?' <b style="color:var(--green)">✓ zgadza się</b>':' <b style="color:var(--red)">✗ liczby się nie zgadzają — sprawdź tekst</b>')+
+      '<br>Suma czasów '+kwHM(sumH)+(p.total!==null?' · na kartce '+kwHM(p.total)+(Math.abs(p.total-sumH)<0.02?' <b style="color:var(--green)">✓</b>':' <b style="color:var(--red)">✗</b>'):'')+
+      (bad?'<br><b style="color:var(--yellow)">'+bad+' wierszy nie pasuje do st×czas</b>':'')+
+      (p.suma!==null?'<br>Suma akordu z kartki: <b>'+fmt(p.suma)+'</b>':'')+'</div>'+
+      (good?'<button class="kw-btn" id="kwSave">ZAPISZ MELDUNKI</button>':'')+
+      '<button class="kw-btn" id="kwCancel" style="border-color:var(--muted);color:var(--muted)">ANULUJ</button>';
+  }
+  if(k.meld&&k.meld.length){
+    var w={};k.meld.forEach(function(r){w[r.d]=(w[r.d]||0)+r.h;});
+    var my=mojeGodziny(m),days=Object.keys(w).concat(Object.keys(my).filter(function(d){return d.slice(0,7)===m;})).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();
+    var tw=0,tm=0,rows=days.map(function(d){
+      var a=w[d],b=my[d];tw+=a||0;tm+=b||0;
+      var diff=(a!==undefined&&b!==undefined)?b-a:null,col='var(--muted)';
+      if(diff!==null)col=Math.abs(diff)<=10/60?'var(--green)':'var(--yellow)';
+      if(a===undefined||b===undefined)col='var(--red)';
+      return'<tr><td>'+d.slice(8)+'.'+d.slice(5,7)+'</td><td>'+(a!==undefined?kwHM(a):'—')+'</td><td>'+(b!==undefined?kwHM(b):'—')+'</td><td style="color:'+col+'">'+(diff!==null?(diff>=0?'+':'')+kwHM(diff):'brak')+'</td></tr>';
+    }).join('');
+    h+='<table class="kw-tab"><tr><th>DZIEŃ</th><th>WYKAZ</th><th>MOJE</th><th>RÓŻN.</th></tr>'+rows+
+      '<tr><td><b>RAZEM</b></td><td><b>'+kwHM(tw)+'</b></td><td><b>'+kwHM(tm)+'</b></td><td><b>'+(tm-tw>=0?'+':'')+kwHM(tm-tw)+'</b></td></tr></table>'+
+      '<div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:6px">Moje = suma czasów z pozycji akordowych. Data na wykazie to data meldunku — przy nockach może przeskoczyć na następny dzień.</div>'+
+      '<button class="kw-btn" id="kwDel" style="border-color:var(--red);color:var(--red)">USUŃ MELDUNKI</button>';
+  }
+  card.innerHTML=h;
+  card.querySelector('#kwParse').addEventListener('click',function(){
+    var t=card.querySelector('#kwTxt').value;if(!t.trim())return;
+    kwParsed={m:m,p:parseWykaz(t)};renderKwitki();});
+  var b;
+  if((b=card.querySelector('#kwSave')))b.addEventListener('click',function(){
+    k.meld=kwParsed.p.rows.map(function(r){return{d:r.d,h:Math.round(r.h*10000)/10000};});
+    if(typeof k.suma!=='number'&&kwParsed.p.suma!==null)k.suma=kwParsed.p.suma;
+    kwParsed=null;persist();renderKwitki();});
+  if((b=card.querySelector('#kwCancel')))b.addEventListener('click',function(){kwParsed=null;renderKwitki();});
+  if((b=card.querySelector('#kwDel')))b.addEventListener('click',function(){
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='NA PEWNO? STUKNIJ JESZCZE RAZ';return;}
+    delete k.meld;persist();renderKwitki();});
+  return card;
+}
+
+// ── ROCZNE ──
+function renderRoczne(){
+  var area=document.getElementById('roczne-area');area.innerHTML='';
+  area.appendChild(buildWyplatyCard());
+  var months=Object.keys(S.miesiac).filter(function(m){return S.miesiac[m].wpisy&&S.miesiac[m].wpisy.length>0;});
+  months.sort();
+  if(!months.length){area.insertAdjacentHTML('beforeend','<div class="empty">Brak danych. Dodaj wpisy w kilku miesiącach.</div>');return;}
+
+  var allBrt=months.map(function(m){return bruttoSum(m);});
+  var allNet=months.map(function(m){return nettoZBrutto(bruttoSum(m));});
+  var allWyd=months.map(function(m){return calcWydMiesiaca(m);});
+  var maxBrt=Math.max.apply(null,allBrt.concat([1]));
+  var maxNet=Math.max.apply(null,allNet.concat([1]));
+
+  // wykres brutto
+  area.appendChild(buildChart('📈 BRUTTO MIESIĘCZNE (zł)',months,allBrt,maxBrt,'var(--green)',function(v){return Math.round(v)+''}));
+  // wykres netto
+  area.appendChild(buildChart('💛 NETTO MIESIĘCZNE (zł)',months,allNet,maxNet,'var(--yellow)',function(v){return Math.round(v)+''}));
+  // wykres wydajności
+  if(allWyd.some(function(v){return v!==null;})){
+    area.appendChild(buildChart('📊 WYDAJNOŚĆ (%)',months,allWyd,150,null,function(v){return v!==null?v+'%':'—'},true));
+  }
+
+  // podsumowanie
+  var totalBrt=allBrt.reduce(function(a,b){return a+b;},0);
+  var totalNet=allNet.reduce(function(a,b){return a+b;},0);
+  var avgBrt=totalBrt/months.length,avgNet=totalNet/months.length;
+  var maxM=months[allBrt.indexOf(Math.max.apply(null,allBrt))];
+  var minM=months[allBrt.indexOf(Math.min.apply(null,allBrt))];
+  var totalDni=months.reduce(function(a,m){return a+dniP(m);},0);
+  var wydAll=allWyd.filter(function(v){return v!==null;});
+  var wydMid=wydAll.length?Math.round(wydAll.reduce(function(a,b){return a+b;},0)/wydAll.length):null;
+  var card=document.createElement('div');card.className='year-card';
+  card.innerHTML='<div class="year-title">🏅 PODSUMOWANIE ('+months.length+' miesięcy)</div>'+
+    '<div class="stats-grid">'+
+    '<div class="stat-box"><div class="stat-label">ŁĄCZNE BRUTTO</div><div class="stat-val">'+fmt(totalBrt)+' zł</div></div>'+
+    '<div class="stat-box"><div class="stat-label">ŁĄCZNE NETTO</div><div class="stat-val" style="color:var(--yellow)">'+fmt(totalNet)+' zł</div></div>'+
+    '<div class="stat-box"><div class="stat-label">ŚR. BRUTTO/MC</div><div class="stat-val">'+fmt(avgBrt)+' zł</div></div>'+
+    '<div class="stat-box"><div class="stat-label">ŚR. NETTO/MC</div><div class="stat-val" style="color:var(--yellow)">'+fmt(avgNet)+' zł</div></div>'+
+    '<div class="stat-box"><div class="stat-label">ŁĄCZNE DNI</div><div class="stat-val">'+totalDni+'</div></div>'+
+    '<div class="stat-box"><div class="stat-label">NAJLEPSZY</div><div class="stat-val" style="color:var(--green)">'+monthLabel(maxM).split(' ')[0]+'</div></div>'+
+    '<div class="stat-box"><div class="stat-label">NAJSŁABSZY</div><div class="stat-val" style="color:var(--red)">'+monthLabel(minM).split(' ')[0]+'</div></div>'+
+    (wydMid!==null?'<div class="stat-box"><div class="stat-label">ŚR. WYDAJNOŚĆ</div><div class="stat-val" style="color:'+wydColor(wydMid)+'">'+wydMid+'%</div></div>':'')+
+    '</div>';
+  area.appendChild(card);
+}
+
+function buildChart(title,months,values,maxVal,color,labelFn,isWyd){
+  var card=document.createElement('div');card.className='year-card';
+  var bars=months.map(function(m,i){
+    var v=values[i];
+    var h=v!==null&&maxVal>0?Math.round((v/maxVal)*100):2;
+    var col=isWyd&&v!==null?wydColor(v):(color||'var(--accent)');
+    return'<div class="chart-col">'+
+      '<div class="chart-val" style="color:'+col+'">'+labelFn(v)+'</div>'+
+      '<div class="chart-bar" style="height:'+Math.max(h,v?4:2)+'%;background:'+col+'"></div>'+
+      '<div class="chart-lbl">'+m.slice(5)+'</div></div>';
+  }).join('');
+  card.innerHTML='<div class="year-title">'+title+'</div><div class="chart-wrap">'+bars+'</div>';
+  return card;
+}
+
+// ── USTAWIENIA ──
+function renderProgiLista(){
+  var cont=document.getElementById('progi-lista');cont.innerHTML='';
+  getProgi().forEach(function(p,i){
+    var row=document.createElement('div');row.className='prog-row';
+    var iN=document.createElement('input');iN.className='pin';iN.type='text';iN.value=p.name;iN.style.flex='1';iN.style.minWidth='90px';
+    var iNet=document.createElement('input');iNet.className='pin';iNet.type='number';iNet.value=p.netto;iNet.placeholder='Netto';iNet.style.flex='1';iNet.style.minWidth='70px';
+    var iBrt=document.createElement('input');iBrt.className='pin';iBrt.type='number';iBrt.value=p.brutto;iBrt.placeholder='Brutto';iBrt.style.flex='1';iBrt.style.minWidth='70px';
+    var iC=document.createElement('input');iC.type='color';iC.value=p.color;iC.style.cssText='width:34px;height:34px;border-radius:6px;border:1px solid var(--border);padding:2px;background:var(--bg);cursor:pointer;flex-shrink:0;';
+    var bD=document.createElement('button');bD.className='bdel-sm';bD.textContent='×';
+    iN.addEventListener('input',function(){S.settings.progi[i].name=iN.value;});
+    iNet.addEventListener('input',function(){S.settings.progi[i].netto=parseFloat(iNet.value)||0;});
+    iBrt.addEventListener('input',function(){S.settings.progi[i].brutto=parseFloat(iBrt.value)||0;});
+    iC.addEventListener('input',function(){S.settings.progi[i].color=iC.value;});
+    bD.addEventListener('click',function(){
+      if(S.settings.progi.length<=1){alert('Musi być co najmniej jeden próg!');return;}
+      S.settings.progi.splice(i,1);renderProgiLista();
+    });
+    row.appendChild(iN);row.appendChild(iNet);row.appendChild(iBrt);row.appendChild(iC);row.appendChild(bD);
+    cont.appendChild(row);
+  });
+}
+
+function addProg(){
+  S.settings.progi.push({id:'p'+Date.now(),name:'NOWY PRÓG',netto:7000,brutto:9500,color:'#b48eff'});
+  renderProgiLista();
+}
+
+function fillSett(){
+  var m=getMiesiac(curM());
+  document.getElementById('sMonth').value=curM();
+  document.getElementById('sDni').value=m.dni||22;
+  document.getElementById('stG').value=S.settings.stawki.godzinowa;
+  document.getElementById('stURL').value=S.settings.stawki.urlopowa;
+  document.getElementById('stN').value=S.settings.stawki.nocna;
+  document.getElementById('stS').value=S.settings.stawki.sobota;
+  document.getElementById('stPEX').value=stMasz('PEX');
+  document.getElementById('stTF').value=stMasz('TF');
+  renderProgiLista();renderKatalog();renderPlacaMin();kopiaInfo();
+}
+
+function saveSett(){
+  var newMonth=document.getElementById('sMonth').value;
+  if(newMonth&&newMonth!==curM())S.currentMonth=newMonth;
+  getMiesiac(curM()).dni=parseInt(document.getElementById('sDni').value)||22;
+  S.settings.stawki.godzinowa=parseFloat(document.getElementById('stG').value)||21.10;
+  S.settings.stawki.urlopowa=parseFloat(document.getElementById('stURL').value)||35;
+  S.settings.stawki.nocna=parseFloat(document.getElementById('stN').value)||5.72;
+  S.settings.stawki.sobota=parseFloat(document.getElementById('stS').value)||200;
+  S.settings.stawki.pex=parseFloat(document.getElementById('stPEX').value)||35;
+  S.settings.stawki.tf=parseFloat(document.getElementById('stTF').value)||42;
+  persist();renderDash();goTab(0);
+}
+
+function resetMonth(){
+  if(!confirm('Wyczyścić wpisy z '+monthLabel(curM())+'?'))return;
+  getMiesiac(curM()).wpisy=[];persist();renderDash();
+}
+function resetAll(){
+  if(!confirm('Wyczyścić WSZYSTKIE dane?'))return;
+  try{localStorage.removeItem('akord4');}catch(e){}location.reload();
+}
+
+// ── LISTENERS ──
+document.getElementById('fTyp').addEventListener('change',function(){refreshTyp();updatePrev();});
+['fCzas','fDodN','fBonKwota'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el)el.addEventListener('input',updatePrev);
+});
+document.getElementById('fDodS').addEventListener('change',updatePrev);
+document.getElementById('bSave').addEventListener('click',saveWpis);
+document.getElementById('bAddPoz').addEventListener('click',function(){
+  fPoz.push({opis:'',stawka:'',ilosc:'',norma:'',czas:'',gniazda:'',przP:'',przA:'',uruch:0,awDesc:''});renderPoz();
+});
+
+window.addEventListener('popstate',function(e){
+  var st=e.state||{tab:0};
+  var lb=document.getElementById('ur-lb');if(lb){lb.remove();return;}
+  var pf=document.getElementById('pr-form');if(pf&&pf.innerHTML){pf.innerHTML='';if(st.tab===5)return;}
+  if(prOpen&&!st.pr){prOpen=null;if(curTab===5&&st.tab===5){renderProdukty();return;}}
+  goTab(typeof st.tab==='number'?st.tab:0,true);
+});
+
+// ── START ──
+loadState();
+try{history.replaceState({tab:0},'');}catch(e){}
+if(!S.currentMonth)S.currentMonth=todayMonth();
+var napr=0;try{if(!S.naprawaPrzerwV1){napr=naprawPrzerwy();S.naprawaPrzerwV1=1;persist();}}catch(e){console.error(e);}
+try{katBuild();}catch(e){console.error(e);}
+try{uzupelnijStawki();przeliczWszystko();persist();}catch(e){console.error(e);setTimeout(function(){alert('Błąd przeliczania: '+e.message);},500);}
+document.getElementById('bExport').addEventListener('click',eksportuj);
+document.getElementById('bPobierz').addEventListener('click',pobierzKopie);
+document.getElementById('bImport').addEventListener('click',function(){document.getElementById('fImport').click();});
+document.getElementById('fImport').addEventListener('change',function(e){if(e.target.files[0])wczytaj(e.target.files[0]);e.target.value='';});
+document.getElementById('prSzukaj').addEventListener('input',function(){renderProdukty();});
+document.getElementById('prNowe').addEventListener('click',function(){prForm(null,'');});
+dzOtworz(function(){if(document.getElementById('t5').classList.contains('active'))renderProdukty();});
+renderDash();initForm();fillSett();
+if(napr)setTimeout(function(){alert('Poprawiono '+napr+' wpis(ów): przerwy/awarie były liczone po złej stawce.');},300);
+(function(){var el=document.getElementById('intro');if(!el)return;
+  requestAnimationFrame(function(){setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove();},500);},120);});})();
+</script>
+</body>
+</html>
