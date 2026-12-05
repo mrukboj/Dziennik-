@@ -211,7 +211,12 @@ const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
 let last=null, all=false;
 function ro(r){
   last=r; const {t,n}=terms(), code=norm(t);
-  const it=(r.web?r.items:r.items.filter(x=>x.p!=null)).slice().sort((a,b)=>(a.p==null)-(b.p==null)||(a.p+(dlv(a.d)||0))-(b.p+(dlv(b.d)||0)));
+  // Google źle czyta polskie ceny w zwykłych wynikach (145,50 zł → 14550), więc w trybie EAN
+  // bierzemy cenę z tekstu wyniku, a podejrzaną (≥1000 zł bez potwierdzenia w tekście) pomijamy
+  const fixP=x=>{const m=(x.t+" "+(x.snip||"")).match(/(\d{1,3}(?:[ .]\d{3})*,\d{2})\s*zł/i);
+    if(m)return num(m[1].replace(/[ .]/g,""));return x.p!=null&&x.p<1000?x.p:null};
+  const src=r.web?r.items.map(x=>({...x,p:fixP(x)})):r.items.filter(x=>x.p!=null);
+  const it=src.slice().sort((a,b)=>(a.p==null)-(b.p==null)||(a.p+(dlv(a.d)||0))-(b.p+(dlv(b.d)||0)));
   const show=all?it:it.slice(0,8);
   $("ol").innerHTML=show.length?show.map((x,j)=>{
     const d=dlv(x.d), hit=ex.checked&&code.length>3&&norm(x.t).includes(code);
