@@ -164,6 +164,12 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 .kat-row .pin{min-width:0;width:0;flex:1;padding:5px 6px;}
 .kat-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 .kat-sub select{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:10px;border-radius:5px;padding:2px;max-width:150px;}
+/* intro po ekranie startowym: ta sama ikona na tym samym tle, potem płynnie znika */
+#intro{position:fixed;inset:0;background:#0f1117;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
+#intro img{width:min(61vw,260px);height:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .45s ease;}
+@media (display-mode: standalone){#intro{display:flex;}}
+#intro.out{opacity:0;pointer-events:none;}
+#intro.out img{transform:scale(.55);opacity:0;}
 /* ustawienia */
 .spanel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -182,6 +188,7 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
 </style>
 </head>
 <body>
+<div id="intro"><img src="icon-r-512.png" alt=""></div>
 <header>
   <div class="logo">▮ AKORD.CALC</div>
   <div class="mbadge" id="mbadge" onclick="goTab(4)">—</div>
@@ -1659,6 +1666,8 @@ document.getElementById('fImport').addEventListener('change',function(e){if(e.ta
 document.getElementById('katSzukaj').addEventListener('input',renderKatalog);
 renderDash();initForm();fillSett();
 if(napr)setTimeout(function(){alert('Poprawiono '+napr+' wpis(ów): przerwy/awarie były liczone po złej stawce.');},300);
+(function(){var el=document.getElementById('intro');if(!el)return;
+  requestAnimationFrame(function(){setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove();},500);},120);});})();
 </script>
 </body>
 </html>
