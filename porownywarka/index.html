@@ -208,7 +208,7 @@ const num=v=>parseFloat(String(v).replace(/\s/g,"").replace(",","."));
 const zl=v=>v.toFixed(2).replace(".",",")+" zł";
 const dlv=d=>{if(!d)return null;if(/bezp|darmow|free/i.test(d))return 0;const m=d.match(/(\d+[.,]\d{2}|\d+)\s*zł/i);return m?num(m[1]):null};
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
-let last=null, all=false;
+let last=null, all=false, showAllMatch=false;
 function ro(r){
   last=r; const {t,n}=terms(), code=norm(t);
   // Google źle czyta polskie ceny w zwykłych wynikach (145,50 zł → 14550), więc w trybie EAN
@@ -216,7 +216,23 @@ function ro(r){
   const fixP=x=>{const m=(x.t+" "+(x.snip||"")).match(/(\d{1,3}(?:[ .]\d{3})*,\d{2})\s*zł/i);
     if(m)return num(m[1].replace(/[ .]/g,""));return x.p!=null&&x.p<1000?x.p:null};
   const src=r.web?r.items.map(x=>({...x,p:fixP(x)})):r.items.filter(x=>x.p!=null);
-  const it=src.slice().sort((a,b)=>(a.p==null)-(b.p==null)||(a.p+(dlv(a.d)||0))-(b.p+(dlv(b.d)||0)));
+  // dopasowanie do frazy: Google Zakupy dorzucają „podobne” (płaszcze damskie zamiast kurtki CXS),
+  // więc chowamy oferty, w których tytule brakuje słów z frazy (przy 3+ słowach wolno brakować jednego)
+  let hidden=0, pool=src;
+  if(!r.web){
+    const fold=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");
+    const tok=fold(r.q||"").split(/\s+/).filter(w=>w.replace(/[^a-z0-9]/g,"").length>=2);
+    if(tok.length){
+      const need=tok.length>=3?tok.length-1:tok.length;
+      const ok=x=>{const T=fold(x.t), Tn=T.replace(/[^a-z0-9]/g,"");
+        return tok.filter(w=>{const wn=w.replace(/[^a-z0-9]/g,"");
+          if(/\d/.test(w)){const base=w.replace(/-[^-]{1,4}$/,"").replace(/[^a-z0-9]/g,"");return Tn.includes(wn)||Tn.includes(base)}
+          return T.includes(w)}).length>=need};
+      pool=src.filter(ok); hidden=src.length-pool.length;
+      if(showAllMatch){pool=src;}
+    }
+  }
+  const it=pool.slice().sort((a,b)=>(a.p==null)-(b.p==null)||(a.p+(dlv(a.d)||0))-(b.p+(dlv(b.d)||0)));
   const show=all?it:it.slice(0,8);
   $("ol").innerHTML=show.length?show.map((x,j)=>{
     const d=dlv(x.d), hit=ex.checked&&code.length>3&&norm(x.t).includes(code);
@@ -224,12 +240,13 @@ function ro(r){
     <div><a href="${esc(safe(x.l))}" target="_blank" rel="noopener">${esc(x.t)}</a>
     <div class="meta">${r.web?'<span class="tag">EAN na stronie</span>':""}${hit?'<span class="tag">kod w tytule</span>':""}${x.m?'<span class="tag a">kilka sklepów</span>':""}${esc(x.s)}${d===0?" · dostawa 0 zł":d?" · dostawa "+zl(d):x.d?" · "+esc(x.d):""}</div></div>
     <div class="pr">${x.p!=null?`<b>${zl(x.p)}</b><button data-o="${it.indexOf(x)}">+ kalk</button>`:'<span class="small">cena<br>na stronie</span>'}</div></li>`}).join("")
-    :'<li class="small" style="display:block">'+(r.web?"Google nie zna żadnej strony z tym EAN. Spróbuj nazwy albo kodu producenta.":"Brak ofert z ceną. Spróbuj krótszej frazy albo samego kodu bez rozmiaru.")+'</li>';
+    :'<li class="small" style="display:block">'+(hidden?"Żadna oferta nie pasuje dokładnie do frazy. ":"")+(r.web?"Google nie zna żadnej strony z tym EAN. Spróbuj nazwy albo kodu producenta.":"Brak ofert z ceną. Spróbuj krótszej frazy albo samego kodu bez rozmiaru.")+'</li>';
   // po EAN: nazwa produktu z pierwszego trafienia → jedno kliknięcie do cen w Google Zakupach
   if(r.web&&it.length){
     const nm=it[0].t.split(/[,•|(]/)[0].replace(/\b\d{8,14}\b/g,"").replace(/\s+(rozmiar|rozm\.?|roz\.?)\s+\S+.*$/i,"").replace(/\s+/g," ").trim();
     if(nm.length>3) $("ol").insertAdjacentHTML("afterbegin",`<li style="display:block;border-top:0;padding-top:0"><button class="pri more" id="byname" data-n="${esc(nm)}">Ceny w Google Zakupach: „${esc(nm)}”</button><div class="small" style="margin-top:4px">Zwykłe Google rzadko podaje ceny — to zużyje 1 wyszukiwanie.</div></li>`);
   }
+  if(hidden) $("ol").insertAdjacentHTML("beforeend",`<li style="display:block"><button class="more" id="shm">${showAllMatch?"Ukryj niepasujące":"Ukryto "+hidden+" ofert niepasujących do frazy — pokaż"}</button></li>`);
   $("om").hidden=all||it.length<=8; $("om").textContent="Pokaż wszystkie ("+it.length+")";
   $("ol").dataset.n=JSON.stringify(show.length);
   $("ol")._it=it;
@@ -243,7 +260,7 @@ $("go").onclick=async()=>{
   // fraza/kod → Google Zakupy (ceny); sam EAN → zwykłe Google, dokładnie ten numer
   const web=!t, w=web?'"'+n+'"':t;
   const cache=ld("porow_cache",{}), k=(web?"web:":"")+w.toLowerCase(), c=cache[k];
-  all=false;
+  all=false; showAllMatch=false;
   if(c&&Date.now()-c.at<12*3600e3){ro(c);$("ost").textContent="Z pamięci (sprzed "+Math.round((Date.now()-c.at)/6e4)+" min) — nie zużyło puli.";return}
   $("go").disabled=true; $("ost").textContent="Szukam „"+w+"”…"; $("ol").innerHTML="";
   try{
@@ -259,6 +276,7 @@ $("go").onclick=async()=>{
 };
 $("om").onclick=()=>{all=true;if(last)ro(last)};
 $("ol").addEventListener("click",ev=>{
+  if(ev.target.closest("#shm")){showAllMatch=!showAllMatch;ro(last);return}
   const bn=ev.target.closest("#byname");
   if(bn){q.value=bn.dataset.n;chg();$("go").click();return}
   const b=ev.target.closest("button[data-o]"); if(!b)return;
