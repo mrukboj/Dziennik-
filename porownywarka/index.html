@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porównywarka cen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: narzędzie do szybkiego użycia w telefonie, rzeczowe
+   IDEA: metka cenowa przypięta do kartki z porównaniem
+   PICTURE: pole wyszukiwania i lista ofert — sam działający panel
+   COLOUR: lód + atrament + jeden gorący akcent na „najtaniej”
+   TYPE/LAYOUT: Space Grotesk + Inter, jedna kolumna max 640px */
+:root{color-scheme:light dark;--bg:light-dark(#eaf4f7,#071d27);--card:light-dark(#ffffff,#0d2a37);--ink:light-dark(#06222e,#e3f1f6);--mut:light-dark(#4d6772,#8fb0bd);--line:light-dark(#c9dde4,#1d4252);--acc:#ff2e7e;--ok:light-dark(#0b7a5a,#3fd3a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+input,button{font:inherit;font-size:16px;color:var(--ink)}
+input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.small{font-size:13px;color:var(--mut)}
+.pri{background:var(--ink);color:var(--bg);border:0;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.top h1{font-size:28px}
+.q{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.q #q{font-size:18px;font-weight:500}
+@media(max-width:460px){.q{grid-template-columns:minmax(0,1fr) auto}.q #e{grid-column:1/-1;grid-row:2}}
+.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}
+.chk input{width:22px;min-height:22px}
+</style>
+<div class="top"><h1>Porównywarka</h1><span class="small">kod producenta lub EAN</span></div>
+<div class="q">
+  <input id="q" type="search" placeholder="fraza / kod, np. FFTAB-X55-009" autocomplete="off" enterkeyhint="search">
+  <input id="e" placeholder="EAN (opcjonalnie)" inputmode="numeric" autocomplete="off">
+  <button id="clr" aria-label="Wyczyść">✕</button>
+</div>
+<label class="chk"><input id="ex" type="checkbox"> tryb dokładny — sklepy przez Google, tylko strony z tym kodem</label>
+
+<style>
+.sec{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec h2{font-size:19px}
+.st{margin:8px 0 0}
+.ol{list-style:none;margin:8px 0 0;padding:0}
+.ol li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ol img,.ol .ph{width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff}
+.ol a{color:var(--ink);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.3}
+.ol .meta{font-size:13px;color:var(--mut);margin-top:2px}
+.ol .pr{text-align:right;white-space:nowrap}
+.ol .pr b{display:block;font-family:"Space Grotesk",sans-serif;font-size:19px}
+.ol .pr button{min-height:32px;padding:2px 8px;font-size:13px;margin-top:4px}
+.ol li.best .pr b{color:var(--acc)}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:0 6px;margin-right:4px;color:#fff;background:var(--ok)}
+.tag.a{background:var(--acc)}
+.more{width:100%;margin-top:8px}
+</style>
+<div class="card">
+  <div class="sec"><h2>Oferty</h2><button id="go" class="pri">Szukaj ofert</button></div>
+  <p class="small st" id="ost">Szuka w Google Zakupach. Każde nowe wyszukiwanie to 1 z miesięcznej puli; to samo zapytanie przez 12 h bierze się z pamięci.</p>
+  <ul class="ol" id="ol"></ul>
+  <button id="om" class="more" hidden>Pokaż wszystkie</button>
+</div>
+
+<style>
+.shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.sh{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-decoration:none}
+.sh b{font-weight:600}.sh span{font-size:12px;color:var(--mut)}
+.sh.v{border-color:var(--ok)}.sh.v b::after{content:" ✓";color:var(--ok)}
+.sh.off{opacity:.45;pointer-events:none}
+.del{position:absolute;top:-8px;right:-8px;min-height:30px;width:30px;padding:0;border-radius:50%;background:var(--acc);color:#fff;border:0;font-size:14px;display:none}
+.edit .del{display:block}.edit .sh{pointer-events:none}.edit .del{pointer-events:auto}
+.add{display:none;margin-top:12px;gap:8px;flex-direction:column}.edit .add{display:flex}
+.add .row{display:flex;gap:8px}
+details{margin-top:4px}summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.out a{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;text-align:center;padding:6px 10px}
+.out a.off{opacity:.4;pointer-events:none}
+</style>
+<div class="card" id="mine">
+  <div class="sec"><h2>Moje sklepy</h2><button id="ed">Edytuj</button></div>
+  <div class="shops" id="shops"></div>
+  <div class="add">
+    <div class="row"><input id="nd" placeholder="adres sklepu, np. militaria.pl" inputmode="url"><button id="na">Dodaj</button></div>
+    <input id="nn" placeholder="nazwa (opcjonalnie)">
+    <details><summary>Własny link wyszukiwania (opcjonalnie)</summary>
+      <input id="nu" placeholder="https://sklep.pl/szukaj?q={q}" inputmode="url">
+      <p class="small">Bez tego sklep szuka przez Google (site:adres). {q} to miejsce na frazę.</p>
+    </details>
+    <button id="rs" class="small">Przywróć 5 domyślnych</button>
+  </div>
+  <p class="small">Allegro i Amazon szukają po EAN, jeśli go wpiszesz. Odwiedzone sklepy dostają ✓.</p>
+  <h2 style="font-size:17px;margin-top:14px">Poza listą</h2>
+  <p class="small" style="margin:4px 0 0">Google bez twoich sklepów — co tu znajdziesz, tego nie ma na liście.</p>
+  <div class="out"><a id="g1" target="_blank" rel="noopener">Google</a><a id="g2" target="_blank" rel="noopener">Google Zakupy</a></div>
+</div>
+
+<style>
+.kf{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.kf input{padding:8px}
+.kl{list-style:none;margin:10px 0 0;padding:0}
+.kl li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.kl .n{flex:1}.kl .n small{display:block;color:var(--mut);font-size:13px}
+.kl .p{font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:600;white-space:nowrap;text-align:right}
+.kl .p small{display:block;font:12px Inter,sans-serif;color:var(--mut)}
+.kl li.best .p{color:var(--acc)}
+.kl li.best .n::before{content:"najtaniej";display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--acc);border-radius:6px;padding:1px 7px;margin-bottom:2px}
+.kl button{min-height:36px;width:36px;padding:0}
+.kb{display:flex;gap:8px;margin-top:8px}.kb button:first-child{flex:1}
+@media(max-width:420px){.kf{grid-template-columns:repeat(3,minmax(0,1fr))}.kf #ks{grid-column:1/-1}}
+</style>
+<div class="card" id="kalk">
+  <h2>Kalkulator</h2>
+  <p class="small" style="margin:4px 0 0">Ceny z ofert dodasz przyciskiem „+ kalk”, resztę przepisz ręcznie.</p>
+  <div class="kf">
+    <input id="ks" placeholder="sklep / sprzedawca">
+    <input id="kc" placeholder="cena" inputmode="decimal">
+    <input id="kd" placeholder="dostawa" inputmode="decimal">
+    <input id="kn" placeholder="sztuk" inputmode="numeric">
+  </div>
+  <div class="kb"><button id="ka" class="pri">Dodaj cenę</button><button id="kx">Wyczyść</button></div>
+  <ul class="kl" id="kl"></ul>
+</div>
+
+<details class="card"><summary>Ustawienia</summary>
+  <p class="small">Adres workera Cloudflare (pośrednik do SerpApi):</p>
+  <input id="wu" inputmode="url">
+</details>
+
+<p class="small" style="text-align:center;margin-top:24px">KA</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF=[
+ {n:"Allegro",d:"allegro.pl",u:"https://allegro.pl/listing?string={q}&order=p",ean:1},
+ {n:"Ceneo",d:"ceneo.pl",u:"https://www.ceneo.pl/;szukaj-{q+}"},
+ {n:"Kaufland",d:"kaufland.pl",u:"https://www.kaufland.pl/s/?search_value={q}"},
+ {n:"Amazon.pl",d:"amazon.pl",u:"https://www.amazon.pl/s?k={q}",ean:1},
+ {n:"Militaria.pl",d:"militaria.pl",u:""}
+];
+const WDEF="https://porownywarka.mrukboj.workers.dev";
+const ld=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe=u=>/^https:\/\//.test(u)?u:"#";
+let shops=ld("porow_sklepy",DEF.slice()), kalk=ld("porow_kalk",[]), seen=new Set();
+const q=$("q"), e=$("e"), ex=$("ex"), wu=$("wu");
+q.value=ld("porow_q",""); e.value=ld("porow_e",""); ex.checked=ld("porow_ex",false); wu.value=ld("porow_w",WDEF);
+
+const G=s=>"https://www.google.com/search?q="+encodeURIComponent(s);
+function terms(){const t=q.value.trim(), n=e.value.replace(/\D/g,"");
+  const p=[t&&'"'+t+'"',n&&'"'+n+'"'].filter(Boolean);
+  return {t,n,quoted:p.length>1?"("+p.join(" OR ")+")":p[0]||""};}
+function url(s){
+  const {t,n,quoted}=terms();
+  if(ex.checked) return G("site:"+s.d+" "+quoted);
+  const w=(s.ean&&n)?n:(t||n);
+  if(!s.u) return G("site:"+s.d+" "+w);
+  const c=encodeURIComponent(w);
+  return s.u.replace("{q+}",c.replace(/%20/g,"+")).replace("{q}",c);
+}
+function render(){
+  const {t,n,quoted}=terms(), has=!!(t||n);
+  $("shops").innerHTML=shops.map((s,i)=>`<a class="sh${has?"":" off"}${seen.has(i)?" v":""}" data-i="${i}" target="_blank" rel="noopener" href="${has?esc(url(s)):"#"}"><b>${esc(s.n)}</b><span>${ex.checked||!s.u?"przez Google":esc(s.d)}</span><button class="del" data-x="${i}" aria-label="Usuń ${esc(s.n)}">✕</button></a>`).join("");
+  const base=ex.checked?quoted:(t||n);
+  const p=base+" "+shops.map(s=>"-site:"+s.d).join(" ");
+  for(const [id,extra] of [["g1",""],["g2","&udm=28"]]){
+    const a=$(id); a.classList.toggle("off",!has);
+    a.href=has?G(p)+extra:"#";
+  }
+}
+const chg=()=>{seen.clear();sv("porow_q",q.value);sv("porow_e",e.value);render()};
+q.addEventListener("input",chg); e.addEventListener("input",chg);
+ex.addEventListener("change",()=>{sv("porow_ex",ex.checked);render();if(last)ro(last)});
+wu.addEventListener("change",()=>sv("porow_w",wu.value.trim()||WDEF));
+$("clr").onclick=()=>{q.value=e.value="";chg();q.focus()};
+$("shops").addEventListener("click",ev=>{
+  const x=ev.target.closest(".del");
+  if(x){ev.preventDefault();shops.splice(+x.dataset.x,1);sv("porow_sklepy",shops);render();return}
+  const a=ev.target.closest(".sh"); if(a){seen.add(+a.dataset.i);setTimeout(render,50)}
+});
+$("ed").onclick=()=>{const on=$("mine").classList.toggle("edit");$("ed").textContent=on?"Gotowe":"Edytuj"};
+$("na").onclick=()=>{
+  let d=$("nd").value.trim(); if(!d) return;
+  try{d=new URL(/^https?:/.test(d)?d:"https://"+d).hostname}catch(err){return}
+  d=d.replace(/^www\./,"");
+  if(shops.some(s=>s.d===d)){$("nd").value="";return}
+  const u=$("nu").value.trim();
+  shops.push({n:$("nn").value.trim()||d,d,u:u.includes("{q}")?u:""});
+  sv("porow_sklepy",shops);$("nd").value=$("nn").value=$("nu").value="";render();
+};
+$("rs").onclick=()=>{shops=DEF.slice();sv("porow_sklepy",shops);render()};
+
+/* ---- oferty z Google Zakupów przez workera ---- */
+const num=v=>parseFloat(String(v).replace(/\s/g,"").replace(",","."));
+const zl=v=>v.toFixed(2).replace(".",",")+" zł";
+const dlv=d=>{if(!d)return null;if(/bezp|darmow|free/i.test(d))return 0;const m=d.match(/(\d+[.,]\d{2}|\d+)\s*zł/i);return m?num(m[1]):null};
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+let last=null, all=false;
+function ro(r){
+  last=r; const {t,n}=terms(), code=norm(t);
+  const it=r.items.filter(x=>x.p!=null).sort((a,b)=>(a.p+(dlv(a.d)||0))-(b.p+(dlv(b.d)||0)));
+  const show=all?it:it.slice(0,8);
+  $("ol").innerHTML=show.length?show.map((x,j)=>{
+    const d=dlv(x.d), hit=ex.checked&&code.length>3&&norm(x.t).includes(code);
+    return `<li class="${j===0&&it.length>1?"best":""}">${x.img?`<img src="${esc(safe(x.img))}" alt="" loading="lazy">`:'<span class="ph"></span>'}
+    <div><a href="${esc(safe(x.l))}" target="_blank" rel="noopener">${esc(x.t)}</a>
+    <div class="meta">${hit?'<span class="tag">kod w tytule</span>':""}${x.m?'<span class="tag a">kilka sklepów</span>':""}${esc(x.s)}${d===0?" · dostawa 0 zł":d?" · dostawa "+zl(d):x.d?" · "+esc(x.d):""}</div></div>
+    <div class="pr"><b>${zl(x.p)}</b><button data-o="${it.indexOf(x)}">+ kalk</button></div></li>`}).join("")
+    :'<li class="small" style="display:block">Brak ofert z ceną. Spróbuj samego kodu bez rozmiaru albo EAN.</li>';
+  $("om").hidden=all||it.length<=8; $("om").textContent="Pokaż wszystkie ("+it.length+")";
+  $("ol").dataset.n=JSON.stringify(show.length);
+  $("ol")._it=it;
+}
+async function konto(){
+  try{const r=await fetch(ld("porow_w",WDEF)+"/konto");const j=await r.json();
+    if(j.left!=null)$("ost").textContent="Zostało "+j.left+(j.perMonth?" z "+j.perMonth:"")+" wyszukiwań w tym miesiącu.";}catch(err){}
+}
+$("go").onclick=async()=>{
+  const {t,n}=terms(), w=n||t; if(!w){q.focus();return}
+  const cache=ld("porow_cache",{}), k=w.toLowerCase(), c=cache[k];
+  all=false;
+  if(c&&Date.now()-c.at<12*3600e3){ro(c);$("ost").textContent="Z pamięci (sprzed "+Math.round((Date.now()-c.at)/6e4)+" min) — nie zużyło puli.";return}
+  $("go").disabled=true; $("ost").textContent="Szukam „"+w+"”…"; $("ol").innerHTML="";
+  try{
+    const r=await fetch(ld("porow_w",WDEF)+"/?q="+encodeURIComponent(w));
+    const j=await r.json();
+    if(j.error) throw new Error(j.error);
+    j.at=Date.now(); cache[k]=j;
+    const ks=Object.keys(cache).sort((a,b)=>cache[b].at-cache[a].at).slice(0,20);
+    sv("porow_cache",Object.fromEntries(ks.map(x=>[x,cache[x]])));
+    ro(j); $("ost").textContent="Szukano: „"+w+"”"+(n?" (EAN)":"")+". Ceny posortowane z dostawą, jeśli Google ją podał."; konto();
+  }catch(err){$("ost").textContent="Nie udało się: "+(err.message||"brak połączenia z workerem")+". Sprawdź adres w Ustawieniach.";}
+  $("go").disabled=false;
+};
+$("om").onclick=()=>{all=true;if(last)ro(last)};
+$("ol").addEventListener("click",ev=>{
+  const b=ev.target.closest("button[data-o]"); if(!b)return;
+  const x=$("ol")._it[+b.dataset.o];
+  kalk.push({s:x.s||"oferta",c:x.p,d:dlv(x.d)||0,n:1}); sv("porow_kalk",kalk); rk();
+  b.textContent="✓ dodano"; b.disabled=true;
+});
+
+/* ---- kalkulator ---- */
+function rk(){
+  const r=kalk.map((k,i)=>({...k,i,u:(k.c+k.d)/k.n})).sort((a,b)=>a.u-b.u);
+  $("kl").innerHTML=r.length?r.map((k,j)=>`<li class="${j===0&&r.length>1?"best":""}"><div class="n">${esc(k.s)}<small>${zl(k.c)} + ${zl(k.d)} dostawa${k.n>1?" · "+k.n+" szt.":""}</small></div><div class="p">${zl(k.u)}<small>${k.n>1?"za sztukę":"z dostawą"}</small></div><button data-k="${k.i}" aria-label="Usuń">✕</button></li>`).join(""):'<li class="small">Brak cen — dodaj pierwszą.</li>';
+}
+$("ka").onclick=()=>{
+  const c=num($("kc").value); if(!(c>0)){$("kc").focus();return}
+  const d=num($("kd").value)||0, n=Math.max(1,parseInt($("kn").value)||1);
+  kalk.push({s:$("ks").value.trim()||"oferta "+(kalk.length+1),c,d,n});
+  sv("porow_kalk",kalk);["ks","kc","kd","kn"].forEach(i=>$(i).value="");rk();$("ks").focus();
+};
+$("kl").addEventListener("click",ev=>{const b=ev.target.closest("button[data-k]");if(b){kalk.splice(+b.dataset.k,1);sv("porow_kalk",kalk);rk()}});
+$("kx").onclick=()=>{kalk=[];sv("porow_kalk",kalk);rk()};
+q.addEventListener("keydown",ev=>{if(ev.key==="Enter")$("go").click()});
+render();rk();konto();
+}
+</script>
+</body>
+</html>
