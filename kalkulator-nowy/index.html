@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#010e41">
 <style>
 @font-face {
   font-family: 'Archivo';
@@ -182,7 +182,7 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 .kat-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 .kat-sub select{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:10px;border-radius:5px;padding:2px;max-width:150px;}
 /* intro po ekranie startowym: ta sama ikona na tym samym tle, potem płynnie znika */
-#intro{position:fixed;inset:0;background:#000000;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
+#intro{position:fixed;inset:0;background:#010e41;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
 #intro img{width:min(61vw,260px);height:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .45s ease;}
 @media (display-mode: standalone){#intro{display:flex;}}
 #intro.out{opacity:0;pointer-events:none;}
@@ -226,9 +226,9 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
 input[type=color]{padding:2px;height:30px;cursor:pointer;}
 
-/* ===== wygląd 2026-12 „Urobek”: kolory z ikony — czarny, granat, biały, żółty; jedna rodzina Archivo ===== */
+/* ===== wygląd 2026-12 „Urobek”: granat z ikony jako tło, biały tekst, żółty tylko na akcentach; jedna rodzina Archivo ===== */
 :root{
-  --bg:#000000;--panel:#0a1748;--panel2:#12225c;--border:#22347a;--navy:#010e41;
+  --bg:#010e41;--panel:#0a1a55;--panel2:#122463;--border:#1f347c;--navy:#010e41;
   --brand:#fecd05;--accent:#ffffff;--accent2:#9fb4ff;--green:#8fd39a;--yellow:#fecd05;--red:#ff6b5e;--purple:#b9adff;
   --text:#ffffff;--muted:#9aa8d0;
   --mono:'Archivo','Arial Narrow',Arial,sans-serif;--body:'Archivo',Arial,sans-serif;
