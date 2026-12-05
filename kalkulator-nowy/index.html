@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#010e41">
+<meta name="theme-color" content="#0f1012">
 <style>
 @font-face {
   font-family: 'Archivo';
@@ -182,7 +182,7 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 .kat-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 .kat-sub select{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:10px;border-radius:5px;padding:2px;max-width:150px;}
 /* intro po ekranie startowym: ta sama ikona na tym samym tle, potem płynnie znika */
-#intro{position:fixed;inset:0;background:#010e41;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
+#intro{position:fixed;inset:0;background:#0f1012;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
 #intro img{width:min(61vw,260px);height:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .45s ease;}
 @media (display-mode: standalone){#intro{display:flex;}}
 #intro.out{opacity:0;pointer-events:none;}
@@ -226,11 +226,11 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
 input[type=color]{padding:2px;height:30px;cursor:pointer;}
 
-/* ===== wygląd 2026-12 „Urobek”: granat z ikony jako tło, biały tekst, żółty tylko na akcentach; jedna rodzina Archivo ===== */
+/* ===== wygląd 2026-12 „Urobek”: czarno-szare tło jak w oryginale, granat zamiast niebieskiego (wyróżnione bloki), żółte akcenty ===== */
 :root{
-  --bg:#010e41;--panel:#0a1a55;--panel2:#122463;--border:#1f347c;--navy:#010e41;
+  --bg:#0f1012;--panel:#17181b;--panel2:#0b1a52;--border:#2a2c31;--navy:#010e41;
   --brand:#fecd05;--accent:#ffffff;--accent2:#9fb4ff;--green:#8fd39a;--yellow:#fecd05;--red:#ff6b5e;--purple:#b9adff;
-  --text:#ffffff;--muted:#9aa8d0;
+  --text:#ffffff;--muted:#8f939b;
   --mono:'Archivo','Arial Narrow',Arial,sans-serif;--body:'Archivo',Arial,sans-serif;
 }
 html{-webkit-text-size-adjust:100%;}
@@ -239,7 +239,7 @@ body{font-stretch:92%;font-variant-numeric:tabular-nums;line-height:1.35;backgro
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
 header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 16px;}
 .logo{font-size:20px;font-weight:850;font-stretch:118%;color:var(--text);letter-spacing:-.01em;}
-.mbadge{font-size:12px;font-weight:600;color:var(--text);background:var(--panel);border-color:var(--border);padding:5px 12px;}
+.mbadge{font-size:12px;font-weight:600;color:var(--text);background:var(--panel2);border-color:#1c3080;padding:5px 12px;}
 .app{padding:14px 14px 90px;}
 /* zakładki: pasek jak przełącznik na panelu maszyny */
 .tabs{background:var(--panel);border-radius:10px;padding:3px;gap:0;overflow:hidden;}
@@ -251,14 +251,14 @@ header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 1
 .stitle::after{background:var(--border);}
 .pcard.active{border-color:var(--brand);}
 .month-switcher{background:transparent;border:none;padding:0 0 4px;}
-.ms-btn{width:36px;height:36px;border-radius:50%;background:var(--panel);font-size:12px;}
+.ms-btn{width:36px;height:36px;border-radius:50%;background:var(--panel2);border-color:#1c3080;font-size:12px;}
 .ms-cur{font-size:17px;font-weight:800;font-stretch:110%;color:var(--text);letter-spacing:.02em;}
 /* karty: duże panele 10px, elementy w środku 6px */
 .pcard,.sbox,.wyd-box,.year-card,.hcard,.month-header,.pr-row{border-radius:10px;background:var(--panel);}
 .stat-box,.poz-card,.dres,.ur-card{border-radius:8px;}
 .plabel{font-size:12px;font-weight:600;}
 .pvalue{font-size:21px;font-weight:800;font-stretch:105%;}
-.ptrack{height:6px;border-radius:3px;background:var(--panel2);}
+.ptrack{height:6px;border-radius:3px;background:var(--border);}
 .psub{font-size:11px;}
 .slabel{font-size:11px;font-weight:600;font-stretch:85%;letter-spacing:.03em;}
 .sval{font-size:20px;font-weight:800;margin-top:2px;}
@@ -266,13 +266,13 @@ header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 1
 .pselbtn{font-size:12px;font-weight:700;font-stretch:72%;padding:8px 4px;border-radius:7px;background:var(--panel);}
 .pselbtn.active{background:var(--panel2);border-color:var(--brand);}
 /* potrzebna dniówka: wyróżniona wielkością liczby, nie kolorem */
-.dban{background:var(--panel2);border:1px solid var(--border);border-left:5px solid var(--brand);border-radius:12px;padding:14px 16px;}
+.dban{background:var(--panel2);border:1px solid #1c3080;border-left:5px solid var(--brand);border-radius:12px;padding:14px 16px;}
 .dleft{color:var(--muted);font-size:12px;font-weight:700;font-stretch:80%;letter-spacing:.05em;}
 .dleft span{color:var(--text);font-size:13px;font-weight:600;letter-spacing:0;margin-top:3px;}
 .damt{color:var(--text);font-size:32px;font-weight:900;font-stretch:100%;white-space:nowrap;letter-spacing:-.01em;}
 .dsub{color:var(--muted);font-size:12px;font-weight:600;}
 .wyd-pct{font-size:24px;font-weight:800;}
-.wyd-bar-wrap{background:var(--panel2);}
+.wyd-bar-wrap{background:var(--border);}
 /* formularze */
 .fpanel,.spanel{background:var(--panel);border-radius:12px;padding:14px;}
 .fg label,.pf-lbl{font-size:11px;font-weight:600;font-stretch:72%;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
