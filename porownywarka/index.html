@@ -225,6 +225,11 @@ function ro(r){
     <div class="meta">${r.web?'<span class="tag">EAN na stronie</span>':""}${hit?'<span class="tag">kod w tytule</span>':""}${x.m?'<span class="tag a">kilka sklepów</span>':""}${esc(x.s)}${d===0?" · dostawa 0 zł":d?" · dostawa "+zl(d):x.d?" · "+esc(x.d):""}</div></div>
     <div class="pr">${x.p!=null?`<b>${zl(x.p)}</b><button data-o="${it.indexOf(x)}">+ kalk</button>`:'<span class="small">cena<br>na stronie</span>'}</div></li>`}).join("")
     :'<li class="small" style="display:block">'+(r.web?"Google nie zna żadnej strony z tym EAN. Spróbuj nazwy albo kodu producenta.":"Brak ofert z ceną. Spróbuj krótszej frazy albo samego kodu bez rozmiaru.")+'</li>';
+  // po EAN: nazwa produktu z pierwszego trafienia → jedno kliknięcie do cen w Google Zakupach
+  if(r.web&&it.length){
+    const nm=it[0].t.split(/[,•|(]/)[0].replace(/\b\d{8,14}\b/g,"").replace(/\s+(rozmiar|rozm\.?|roz\.?)\s+\S+.*$/i,"").replace(/\s+/g," ").trim();
+    if(nm.length>3) $("ol").insertAdjacentHTML("afterbegin",`<li style="display:block;border-top:0;padding-top:0"><button class="pri more" id="byname" data-n="${esc(nm)}">Ceny w Google Zakupach: „${esc(nm)}”</button><div class="small" style="margin-top:4px">Zwykłe Google rzadko podaje ceny — to zużyje 1 wyszukiwanie.</div></li>`);
+  }
   $("om").hidden=all||it.length<=8; $("om").textContent="Pokaż wszystkie ("+it.length+")";
   $("ol").dataset.n=JSON.stringify(show.length);
   $("ol")._it=it;
@@ -254,6 +259,8 @@ $("go").onclick=async()=>{
 };
 $("om").onclick=()=>{all=true;if(last)ro(last)};
 $("ol").addEventListener("click",ev=>{
+  const bn=ev.target.closest("#byname");
+  if(bn){q.value=bn.dataset.n;chg();$("go").click();return}
   const b=ev.target.closest("button[data-o]"); if(!b)return;
   const x=$("ol")._it[+b.dataset.o];
   kalk.push({s:x.s||"oferta",c:x.p,d:dlv(x.d)||0,n:1}); sv("porow_kalk",kalk); rk();
