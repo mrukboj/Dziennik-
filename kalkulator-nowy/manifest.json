@@ -1,6 +1,6 @@
 {
-  "name": "Akordomat (nowy wygląd)",
-  "short_name": "Akordomat",
+  "name": "Urobek — kalkulator akordowy",
+  "short_name": "Urobek",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
