@@ -3,13 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Akordomat</title>
+<title>Urobek</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0f1117">
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<meta name="theme-color" content="#0f1012">
 <style>
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url(archivo-latin-ext-wdth-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url(archivo-latin-wdth-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 :root{
   --bg:#0f1117;--panel:#161b27;--border:#252d40;
   --accent:#00e5ff;--accent2:#ff6b35;--green:#39d98a;
@@ -165,7 +182,7 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 .kat-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 .kat-sub select{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:10px;border-radius:5px;padding:2px;max-width:150px;}
 /* intro po ekranie startowym: ta sama ikona na tym samym tle, potem płynnie znika */
-#intro{position:fixed;inset:0;background:#0f1117;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
+#intro{position:fixed;inset:0;background:#0f1012;display:none;align-items:center;justify-content:center;z-index:9999;transition:opacity .45s ease;}
 #intro img{width:min(61vw,260px);height:auto;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .45s ease;}
 @media (display-mode: standalone){#intro{display:flex;}}
 #intro.out{opacity:0;pointer-events:none;}
@@ -208,17 +225,117 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 .empty{text-align:center;padding:30px;color:var(--muted);font-family:var(--mono);font-size:12px;}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
 input[type=color]{padding:2px;height:30px;cursor:pointer;}
+
+/* ===== wygląd 2026-12 „Urobek”: czarno-szare tło jak w oryginale, granat zamiast niebieskiego (wyróżnione bloki), żółte akcenty ===== */
+:root{
+  --bg:#0f1012;--panel:#17181b;--panel2:#152038;--border:#2a2c31;--navy:#010e41;
+  --brand:#dcb53c;--accent:#f1f0ec;--accent2:#9aa9c4;--green:#8fbf8f;--yellow:#dcb53c;--red:#d9776c;--purple:#a99fcc;
+  --text:#f1f0ec;--muted:#8f939b;
+  --mono:'Archivo','Arial Narrow',Arial,sans-serif;--body:'Archivo',Arial,sans-serif;
+}
+html{-webkit-text-size-adjust:100%;}
+*{-webkit-tap-highlight-color:transparent;}
+body{font-stretch:92%;font-variant-numeric:tabular-nums;line-height:1.35;background:var(--bg);}
+*{letter-spacing:normal;}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 16px;}
+.logo{font-size:20px;font-weight:850;font-stretch:118%;color:var(--text);letter-spacing:-.01em;}
+.mbadge{font-size:12px;font-weight:600;color:var(--text);background:var(--panel2);border-color:#27334d;padding:5px 12px;}
+.app{padding:14px 14px 90px;}
+/* zakładki: pasek jak przełącznik na panelu maszyny */
+.tabs{background:var(--panel);border-radius:10px;padding:3px;gap:0;overflow:hidden;}
+.tbtn{flex:1 1 auto;min-width:0;font-size:13px;font-weight:600;font-stretch:70%;text-transform:none;color:var(--muted);padding:9px 3px;border-radius:7px;}
+.tbtn.active{background:var(--brand);color:var(--navy);font-weight:800;}
+/* nagłówki sekcji: krótkie, bez szerokiego rozstrzelenia */
+.stitle{font-size:11px;font-weight:700;font-stretch:80%;color:var(--muted);letter-spacing:.06em;margin:18px 0 8px;}
+.tc>.stitle:first-child,.fpanel>.stitle:first-child,.spanel>.stitle:first-child{margin-top:0;}
+.stitle::after{background:var(--border);}
+.pcard.active{border-color:var(--brand);}
+.month-switcher{background:transparent;border:none;padding:0 0 4px;}
+.ms-btn{width:36px;height:36px;border-radius:50%;background:var(--panel2);border-color:#27334d;font-size:12px;}
+.ms-cur{font-size:17px;font-weight:800;font-stretch:110%;color:var(--text);letter-spacing:.02em;}
+/* karty: duże panele 10px, elementy w środku 6px */
+.pcard,.sbox,.wyd-box,.year-card,.hcard,.month-header,.pr-row{border-radius:10px;background:var(--panel);}
+.stat-box,.poz-card,.dres,.ur-card{border-radius:8px;}
+.plabel{font-size:12px;font-weight:600;}
+.pvalue{font-size:21px;font-weight:800;font-stretch:105%;}
+.ptrack{height:6px;border-radius:3px;background:var(--border);}
+.psub{font-size:11px;}
+.slabel{font-size:11px;font-weight:600;font-stretch:85%;letter-spacing:.03em;}
+.sval{font-size:20px;font-weight:800;margin-top:2px;}
+.sbox{padding:10px 8px;}
+.pselbtn{font-size:12px;font-weight:700;font-stretch:72%;padding:8px 4px;border-radius:7px;background:var(--panel);}
+.pselbtn.active{background:var(--panel2);border-color:var(--brand);}
+/* potrzebna dniówka: wyróżniona wielkością liczby, nie kolorem */
+.dban{background:var(--panel2);border:1px solid #27334d;border-left:5px solid var(--brand);border-radius:12px;padding:14px 16px;}
+.dleft{color:var(--muted);font-size:12px;font-weight:700;font-stretch:80%;letter-spacing:.05em;}
+.dleft span{color:var(--text);font-size:13px;font-weight:600;letter-spacing:0;margin-top:3px;}
+.damt{color:var(--text);font-size:32px;font-weight:900;font-stretch:100%;white-space:nowrap;letter-spacing:-.01em;}
+.dsub{color:var(--muted);font-size:12px;font-weight:600;}
+.wyd-pct{font-size:24px;font-weight:800;}
+.wyd-bar-wrap{background:var(--border);}
+/* formularze */
+.fpanel,.spanel{background:var(--panel);border-radius:12px;padding:14px;}
+.fg label,.pf-lbl{font-size:11px;font-weight:600;font-stretch:72%;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fg input,.fg select,.fg textarea,.pf-in,.pin,.kw-ta{background:var(--bg);border-color:var(--border);font-size:14px;font-stretch:88%;padding:8px 9px;border-radius:7px;}
+.pin{font-size:13px;}
+.wy-row .pin,.kat-row .pin,.pr-body .kat-top .pin{font-size:13px;}
+.pf-in.ro{background:var(--panel2);color:var(--accent);}
+.poz-card{background:var(--bg);}
+.poz-num{font-size:11px;font-weight:700;letter-spacing:.05em;}
+.poz-suma-val{font-size:18px;font-weight:800;}
+.badd{border-radius:8px;font-size:13px;font-weight:600;padding:10px 14px;}
+.ubtn{font-size:13px;border-radius:7px;padding:7px 12px;}
+.ubtn.active{border-color:var(--brand);color:var(--brand);background:var(--panel2);}
+.dres{background:var(--bg);}
+.rbrt{font-size:28px;font-weight:900;font-stretch:110%;}
+.rnet{font-size:17px;font-weight:700;}
+.rbrk{font-size:12px;line-height:1.7;}
+.bsub{background:var(--brand);color:var(--navy);font-size:15px;font-weight:800;font-stretch:90%;letter-spacing:.06em;padding:14px;border-radius:10px;}
+.kw-btn{font-size:12px;font-weight:700;font-stretch:88%;padding:8px 12px;border-radius:8px;}
+.kat-chip{font-size:12px;border-radius:14px;padding:5px 10px;}
+/* historia */
+.mh-name{font-size:15px;font-weight:800;font-stretch:108%;color:var(--text);letter-spacing:.02em;}
+.mh-brt{font-size:16px;font-weight:800;}
+.month-summary{background:var(--panel2);border:none;border-radius:8px;font-size:12px;}
+.hdate{font-size:14px;font-weight:700;color:var(--text);}
+.hmeta{font-size:12px;}
+.htotal{font-size:17px;font-weight:800;}
+.hnetto{font-size:12px;}
+.hdet{font-size:12px;}
+.bact{border-radius:8px;width:36px;height:36px;}
+.bact.e{border-color:var(--border);}
+/* roczne i reszta drobnych tekstów — minimum 10px, żeby dało się czytać na telefonie */
+.year-title{font-size:12px;font-weight:700;letter-spacing:.04em;}
+.chart-lbl,.chart-val{font-size:10px;}
+.chart-bar{border-radius:3px 3px 0 0;}
+.stat-label{font-size:11px;font-weight:600;}
+.stat-val{font-size:16px;font-weight:800;}
+.wy-m,.wy-cmp,.kw-res,.kw-chk,.kat-info{font-size:12px;}
+.wy-d,.kw-f span,.kat-sub,.kw-tab,.ur-grid{font-size:11px;}
+.kw-sec{font-size:11px;font-weight:800;letter-spacing:.06em;}
+.wy-yb{border-radius:8px;font-size:13px;font-weight:700;padding:8px;}
+.wy-yb.on{border-color:var(--accent);color:var(--accent);}
+.pr-head{padding:11px 12px;}
+.pr-key{font-size:14px;font-weight:800;}
+.pr-name{font-size:14px;}
+.pr-st{font-size:13px;font-weight:700;}
+.ur-top{font-size:12px;font-weight:700;}
+.ur-grid b{font-size:13px;font-weight:600;}
+.ur-f{border-radius:12px;}
+.empty{font-size:14px;}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 </style>
 </head>
 <body>
 <div id="intro"><img src="icon-r-512.png" alt=""></div>
 <header>
-  <div class="logo">▮ AKORD.CALC</div>
+  <div class="logo">Urobek</div>
   <div class="mbadge" id="mbadge" onclick="goTab(4)">—</div>
 </header>
 <div class="app">
   <div class="tabs">
-    <button class="tbtn active" id="tb0" onclick="goTab(0)">Dashboard</button>
+    <button class="tbtn active" id="tb0" onclick="goTab(0)">Panel</button>
     <button class="tbtn" id="tb1" onclick="goTab(1)">+ Wpis</button>
     <button class="tbtn" id="tb5" onclick="goTab(5)">Produkty</button>
     <button class="tbtn" id="tb2" onclick="goTab(2)">Historia</button>
@@ -496,7 +613,9 @@ function calcWydDnia(wpis){
   return{pct:pct,totalNorma:Math.round(totalNormaEfekt),totalWyk:totalSzt};
 }
 
-function wydColor(pct){return pct>=110?'#b48eff':pct>=100?'#39d98a':pct>=90?'#ffd166':'#ef476f';}
+function wydColor(pct){return pct>=110?'var(--purple)':pct>=100?'var(--green)':pct>=90?'var(--yellow)':'var(--red)';}
+/* kolory progów wybrane w ustawieniach pokazujemy przygaszone, żeby pasowały do reszty (zapisany kolor się nie zmienia) */
+function softCol(c){var m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return c;var n=parseInt(m[1],16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,h=0,sa=0;if(d){sa=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360;}sa=Math.min(sa,.42);l=Math.min(Math.max(l,.6),.7);return 'hsl('+Math.round(h)+','+Math.round(sa*100)+'%,'+Math.round(l*100)+'%)';}
 function wydLabel(pct){return pct>=120?'⚡ WYBITNA':pct>=110?'🏆 PONADNORMA':pct>=100?'✅ NORMA':pct>=90?'🔶 PRAWIE NORMA':'🔴 PONIŻEJ NORMY';}
 
 function calcWydMiesiaca(m){
@@ -623,7 +742,7 @@ function renderDash(){
   progi.forEach(function(p){
     var b=document.createElement('button');
     b.className='pselbtn'+(curProg()===p.id?' active':'');
-    b.innerHTML=p.name+'<br><span style="color:'+p.color+';font-size:11px">'+fmt(p.netto)+'</span>';
+    b.innerHTML=p.name+'<br><span style="color:'+softCol(p.color)+';font-size:11px">'+fmt(p.netto)+'</span>';
     b.onclick=(function(id){return function(){setActiveProg(id);};})(p.id);
     psr.appendChild(b);
   });
@@ -633,8 +752,8 @@ function renderDash(){
     var netK=net,pct=p.netto>0?Math.min(100,netK/p.netto*100):0,brak=Math.max(0,p.netto-netK);
     var c=document.createElement('div');c.className='pcard'+(curProg()===p.id?' active':'');
     c.innerHTML='<div class="plabel">'+p.name+'</div>'+
-      '<div class="pvalue" style="color:'+p.color+'">'+fmt(p.netto)+' zł netto</div>'+
-      '<div class="ptrack"><div class="pfill" style="width:'+pct.toFixed(1)+'%;background:'+p.color+'"></div></div>'+
+      '<div class="pvalue" style="color:'+softCol(p.color)+'">'+fmt(p.netto)+' zł netto</div>'+
+      '<div class="ptrack"><div class="pfill" style="width:'+pct.toFixed(1)+'%;background:'+softCol(p.color)+'"></div></div>'+
       '<div class="psub">'+pct.toFixed(1)+'% | brakuje: '+fmt(brak)+' zł netto</div>';
     c.onclick=(function(id){return function(){setActiveProg(id);};})(p.id);
     grid.appendChild(c);
