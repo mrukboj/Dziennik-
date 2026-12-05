@@ -170,6 +170,29 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:14p
 @media (display-mode: standalone){#intro{display:flex;}}
 #intro.out{opacity:0;pointer-events:none;}
 #intro.out img{transform:scale(.55);opacity:0;}
+/* produkty / uruchomienia */
+.pr-row{border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--panel);}
+.pr-head{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;}
+.pr-key{font-family:var(--mono);font-size:12px;color:var(--accent);min-width:74px;}
+.pr-name{flex:1;min-width:0;font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-st{font-family:var(--mono);font-size:11px;color:var(--green);}
+.pr-badge{font-family:var(--mono);font-size:10px;color:var(--yellow);}
+.pr-body{padding:4px 10px 10px;border-top:1px solid var(--border);}
+.ur-card{border:1px solid var(--border);border-radius:6px;padding:8px;margin-top:8px;background:var(--bg);}
+.ur-top{font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:4px;}
+.ur-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+.ur-grid b{color:var(--text);font-weight:400;font-size:11px;}
+.ur-kom{font-size:11px;color:var(--text);margin-top:5px;white-space:pre-wrap;}
+.ur-foto{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;}
+.ur-foto img{width:64px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border);cursor:pointer;}
+.ur-f{background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:10px;margin-bottom:12px;}
+.ur-f .kw-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+.ur-f .kw-grid.g2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.ur-f textarea{width:100%;box-sizing:border-box;min-height:60px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px;font-family:var(--body);font-size:12px;}
+#ur-lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9998;display:flex;align-items:center;justify-content:center;}
+#ur-lb img{max-width:100%;max-height:100%;}
+.pr-body .kat-top .pin{min-width:0;width:0;flex:1;padding:5px 6px;}
+.kat-chip.ust{border-color:var(--yellow);color:var(--yellow);}
 /* ustawienia */
 .spanel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -197,6 +220,7 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
   <div class="tabs">
     <button class="tbtn active" id="tb0" onclick="goTab(0)">Dashboard</button>
     <button class="tbtn" id="tb1" onclick="goTab(1)">+ Wpis</button>
+    <button class="tbtn" id="tb5" onclick="goTab(5)">Produkty</button>
     <button class="tbtn" id="tb2" onclick="goTab(2)">Historia</button>
     <button class="tbtn" id="tb3" onclick="goTab(3)">Roczne</button>
     <button class="tbtn" id="tb4" onclick="goTab(4)">Ustawienia</button>
@@ -325,6 +349,15 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
     <div id="roczne-area"></div>
   </div>
 
+  <!-- PRODUKTY: katalog + dziennik uruchomień -->
+  <div id="t5" class="tc">
+    <div class="stitle">Produkty i uruchomienia</div>
+    <input class="pin" id="prSzukaj" placeholder="szukaj numeru albo nazwy…" style="width:100%;box-sizing:border-box;margin-bottom:6px">
+    <button class="kw-btn" id="prNowe" style="margin:0 0 10px">+ NOWE URUCHOMIENIE</button>
+    <div id="pr-form"></div>
+    <div id="pr-lista"></div>
+  </div>
+
   <!-- USTAWIENIA -->
   <div id="t4" class="tc">
     <div class="spanel">
@@ -362,17 +395,12 @@ input[type=color]{padding:2px;height:30px;cursor:pointer;}
     <div class="spanel" style="margin-top:14px">
       <div class="stitle">Kopia zapasowa</div>
       <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:8px;">Dane są tylko w tej przeglądarce. Zapisuj kopię co jakiś czas, np. na Dysk.</div>
+      <label class="kw-chk" style="margin-bottom:6px"><input type="checkbox" id="kopiaFoto" checked> razem ze zdjęciami uruchomień</label>
       <button class="kw-btn" id="bExport">📤 UDOSTĘPNIJ (np. Dysk)</button>
       <button class="kw-btn" id="bPobierz">💾 POBIERZ PLIK</button>
       <button class="kw-btn" id="bImport" style="border-color:var(--yellow);color:var(--yellow)">📂 WCZYTAJ KOPIĘ</button>
       <input type="file" id="fImport" accept=".json,.txt,application/json,text/plain" style="display:none">
       <div id="kopia-info" style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px"></div>
-    </div>
-    <div class="spanel" style="margin-top:14px">
-      <div class="stitle">Katalog produktów</div>
-      <div style="font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:6px;">Klucz = numer produktu wyciągnięty z nazwy. Zmiana stawki zapisuje się z dzisiejszą datą, stare wpisy zostają bez zmian.</div>
-      <input class="pin" id="katSzukaj" placeholder="szukaj…" style="width:100%;box-sizing:border-box;margin-bottom:4px">
-      <div id="kat-lista"></div>
     </div>
     <div class="spanel" style="margin-top:14px">
       <div class="stitle" style="color:var(--red)">Reset</div>
@@ -576,8 +604,8 @@ function updateBadge(){var l=monthLabel(curM());document.getElementById('mbadge'
 
 // ── TABS ──
 function goTab(n){
-  for(var i=0;i<5;i++){document.getElementById('t'+i).classList.toggle('active',i===n);document.getElementById('tb'+i).classList.toggle('active',i===n);}
-  if(n===0)renderDash();if(n===2)renderHist();if(n===3)renderRoczne();if(n===4)fillSett();
+  for(var i=0;i<6;i++){document.getElementById('t'+i).classList.toggle('active',i===n);document.getElementById('tb'+i).classList.toggle('active',i===n);}
+  if(n===0)renderDash();if(n===2)renderHist();if(n===3)renderRoczne();if(n===4)fillSett();if(n===5)renderProdukty();
 }
 
 // ── DASHBOARD ──
@@ -801,10 +829,14 @@ function renderPoz(){
         uRow.querySelectorAll('.ubtn').forEach(function(x){x.classList.remove('active');});
         b.classList.add('active');
         updatePrev();
+        zapUst.style.display=v>0?'':'none';
       });
       uRow.appendChild(b);
     });
-    r5.appendChild(lUruch);r5.appendChild(uRow);
+    var zapUst=document.createElement('button');zapUst.className='kat-chip ust';zapUst.style.marginTop='6px';
+    zapUst.textContent='⚙ zapisz ustawienia uruchomienia';zapUst.style.display=(p.uruch||0)>0?'':'none';
+    zapUst.addEventListener('click',function(){prNoweZWpisu(fPoz[i].opis||'');});
+    r5.appendChild(lUruch);r5.appendChild(uRow);r5.appendChild(zapUst);
 
     // rząd 6: opis awarii
     var r6=document.createElement('div');r6.className='pf';
@@ -1099,6 +1131,146 @@ function odswiezWyl(i){
   else{el.style.color='var(--red)';el.value+=' ≠';}
 }
 
+// ── DZIENNIK URUCHOMIEŃ ──
+// ta sama baza IndexedDB co stara apka „Dziennik uruchomień” (ten sam adres mrukboj.github.io), więc dawne wpisy są od razu widoczne
+var DZ=[],dzDB=null,prOpen=null,prEdit=null,prFotos=[];
+var UR_T=[['grzanie','GRZANIE'],['dogrzew','DOGRZEW'],['proznia','PRÓŻNIA'],['wentylator','WENTYL.'],['podmuch','PODMUCH'],['okres','OKRES'],['impuls','IMPULS']];
+function dzSort(){DZ.sort(function(a,b){return(b.data||'').localeCompare(a.data||'')||(b.id-a.id);});}
+function dzOtworz(cb){
+  try{
+    var r=indexedDB.open('termoform',1);
+    r.onupgradeneeded=function(e){e.target.result.createObjectStore('records',{keyPath:'id'});};
+    r.onsuccess=function(e){dzDB=e.target.result;var q=dzDB.transaction('records').objectStore('records').getAll();
+      q.onsuccess=function(){DZ=q.result||[];dzSort();cb&&cb();};q.onerror=function(){cb&&cb();};};
+    r.onerror=function(){cb&&cb();};
+  }catch(e){cb&&cb();}
+}
+function dzZapisz(rec,cb){
+  var i=DZ.findIndex(function(x){return x.id===rec.id;});if(i>=0)DZ[i]=rec;else DZ.push(rec);dzSort();
+  if(!dzDB){cb&&cb();return;}var t=dzDB.transaction('records','readwrite');t.objectStore('records').put(rec);t.oncomplete=function(){cb&&cb();};
+}
+function dzUsun(id,cb){
+  DZ=DZ.filter(function(x){return x.id!==id;});
+  if(!dzDB){cb&&cb();return;}var t=dzDB.transaction('records','readwrite');t.objectStore('records').delete(id);t.oncomplete=function(){cb&&cb();};
+}
+function dzDla(k){return k?DZ.filter(function(r){return katKey(r.produkt)===k;}):[];}
+function kompresuj(file){
+  return new Promise(function(res){
+    var img=new Image(),url=URL.createObjectURL(file);
+    img.onload=function(){URL.revokeObjectURL(url);var w=img.width,h=img.height,mx=1200;
+      if(w>mx||h>mx){if(w>h){h=Math.round(h*mx/w);w=mx;}else{w=Math.round(w*mx/h);h=mx;}}
+      var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c.toDataURL('image/jpeg',0.8));};
+    img.onerror=function(){res(null);};img.src=url;
+  });
+}
+function lightbox(src){var d=document.createElement('div');d.id='ur-lb';d.innerHTML='<img src="'+src+'">';d.onclick=function(){d.remove();};document.body.appendChild(d);}
+function esc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+function urKarta(r){
+  var c=document.createElement('div');c.className='ur-card';
+  var temps=[r.temp1,r.temp2,r.temp3].some(Boolean)?'<div style="grid-column:1/-1">PIEC: <b>'+[r.temp1||'—',r.temp2||'—',r.temp3||'—'].join(' / ')+' °C</b></div>':'';
+  var cz=UR_T.filter(function(t){return r[t[0]];}).map(function(t){return'<div>'+t[1]+'<br><b>'+esc(r[t[0]])+'</b></div>';}).join('');
+  var st=r.stempel?'<div style="grid-column:1/-1">STEMPEL: <b>'+esc(r.stempel1||'—')+' / '+esc(r.stempel2||'—')+'</b></div>':'';
+  c.innerHTML='<div class="ur-top">'+dPL(r.data)+(r.maszyna?' · '+esc(r.maszyna):'')+(r.material?' · '+esc(r.material):'')+(r.grubosc?' '+esc(r.grubosc)+' mm':'')+'</div>'+
+    '<div class="ur-grid">'+temps+cz+st+'</div>'+(r.komentarz?'<div class="ur-kom">'+esc(r.komentarz)+'</div>':'')+
+    ((r.photos||[]).length?'<div class="ur-foto">'+r.photos.map(function(p,i){return'<img data-i="'+i+'" src="'+p+'">';}).join('')+'</div>':'')+
+    '<div><button class="kw-btn ue">EDYTUJ</button><button class="kw-btn uk">KOPIUJ JAKO NOWE</button><button class="kw-btn ud" style="border-color:var(--red);color:var(--red)">USUŃ</button></div>';
+  c.querySelectorAll('.ur-foto img').forEach(function(im){im.onclick=function(){lightbox(r.photos[+im.dataset.i]);};});
+  c.querySelector('.ue').onclick=function(){prForm(r,null);};
+  c.querySelector('.uk').onclick=function(){var n=JSON.parse(JSON.stringify(r));delete n.id;n.photos=[];n.komentarz='';n.data=new Date().toISOString().slice(0,10);prForm(n,null,true);};
+  var bd=c.querySelector('.ud');bd.onclick=function(){if(bd.dataset.c!=='1'){bd.dataset.c='1';bd.textContent='NA PEWNO?';return;}dzUsun(r.id,renderProdukty);};
+  return c;
+}
+function renderProdukty(){
+  var el=document.getElementById('pr-lista');if(!el)return;
+  var kat=S.katalog||{},q=(document.getElementById('prSzukaj').value||'').toUpperCase().replace(/\s/g,'');
+  var info={};
+  Object.keys(kat).forEach(function(k){info[k]={nazwa:kat[k].nazwa,ost:kat[k].ost||''};});
+  DZ.forEach(function(r){var k=katKey(r.produkt);if(!k)return;if(!info[k])info[k]={nazwa:r.produkt,ost:''};if((r.data||'')>info[k].ost)info[k].ost=r.data||'';});
+  var keys=Object.keys(info).filter(function(k){return !q||k.indexOf(q)>=0||String(info[k].nazwa||'').toUpperCase().replace(/\s/g,'').indexOf(q)>=0;})
+    .sort(function(a,b){return(info[b].ost||'').localeCompare(info[a].ost||'');});
+  el.innerHTML=keys.length?'':'<div class="empty">Brak produktów.</div>';
+  keys.forEach(function(k){
+    var e=kat[k],a=e?katAkt(e):null,ur=dzDla(k),row=document.createElement('div');row.className='pr-row';
+    row.innerHTML='<div class="pr-head"><span class="pr-key">'+esc(k)+'</span><span class="pr-name">'+esc(info[k].nazwa)+'</span>'+
+      (a?'<span class="pr-st">'+stTxt(a.s)+'</span>':'')+(ur.length?'<span class="pr-badge">⚙'+ur.length+'</span>':'')+'</div>';
+    row.querySelector('.pr-head').onclick=function(){prOpen=prOpen===k?null:k;renderProdukty();};
+    if(prOpen===k){
+      var body=document.createElement('div');body.className='pr-body';
+      if(e){
+        body.innerHTML='<div class="kat-top" style="margin-top:6px"><input class="pin kn" value="'+esc(e.nazwa)+'"><input class="pin ks" type="text" inputmode="decimal" style="flex:.55" value="'+(a?stTxt(a.s):'')+'"></div>'+
+          '<div class="kat-sub">'+e.n+'× w akordzie · ost. '+dPL(e.ost)+(e.hist.length>1?' · stawki: '+e.hist.map(function(h){return stTxt(h.s)+' ('+dPL(h.d)+')';}).join(' → '):'')+
+          ' <select class="km"><option value="">połącz z…</option>'+Object.keys(kat).filter(function(x){return x!==k;}).sort().map(function(x){return'<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('')+'</select></div>';
+        body.querySelector('.kn').onchange=function(ev){e.nazwa=ev.target.value.trim();persist();};
+        body.querySelector('.ks').onchange=function(ev){var v=wyNum(ev.target.value);if(!(v>0))return;if(!a||Math.abs(a.s-v)>1e-9)e.hist.push({s:v,d:new Date().toISOString().slice(0,10)});persist();renderProdukty();};
+        body.querySelector('.km').onchange=function(ev){var t=ev.target.value;if(!t)return;katPolacz(k,t);prOpen=t;renderProdukty();};
+      }
+      var nb=document.createElement('button');nb.className='kw-btn';nb.textContent='+ URUCHOMIENIE TEGO PRODUKTU';
+      nb.onclick=function(){prForm(null,info[k].nazwa||k);};body.appendChild(nb);
+      if(!ur.length){var em=document.createElement('div');em.style.cssText='font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px';em.textContent='Brak zapisanych ustawień.';body.appendChild(em);}
+      ur.forEach(function(r){body.appendChild(urKarta(r));});
+      row.appendChild(body);
+    }
+    el.appendChild(row);
+  });
+}
+function katPolacz(k,t){
+  var kat=S.katalog,e=kat[k],d=kat[t];if(!e||!d)return;
+  d.n+=e.n;if(e.ost>d.ost)d.ost=e.ost;
+  e.hist.forEach(function(h){if(!d.hist.some(function(x){return Math.abs(x.s-h.s)<1e-9;}))d.hist.push(h);});
+  d.hist.sort(function(x,y){return x.d.localeCompare(y.d);});
+  if(!S.katAlias)S.katAlias={};S.katAlias[k]=t;Object.keys(S.katAlias).forEach(function(x){if(S.katAlias[x]===k)S.katAlias[x]=t;});
+  delete kat[k];persist();
+}
+// formularz uruchomienia; nowy wpis dla znanego produktu wypełnia się ustawieniami z ostatniego uruchomienia
+function prForm(rec,produkt,kopia){
+  var box=document.getElementById('pr-form'),nowy=!rec||kopia,zrodlo=null;
+  if(!rec){
+    rec={produkt:produkt||'',data:new Date().toISOString().slice(0,10),photos:[]};
+    var last=dzDla(katKey(produkt))[0];
+    if(last){zrodlo=last;['maszyna','material','grubosc','temp1','temp2','temp3','stempel','stempel1','stempel2'].concat(UR_T.map(function(t){return t[0];})).forEach(function(f){if(last[f]!==undefined)rec[f]=last[f];});}
+  }
+  prEdit=nowy?null:rec.id;prFotos=(rec.photos||[]).slice();
+  var f=function(id,l,v,ph,typ){return'<label class="kw-f"><span>'+l+'</span><input class="pin" id="'+id+'" type="'+(typ||'text')+'" value="'+esc(v)+'" placeholder="'+(ph||'')+'"'+(typ==='number'?' inputmode="decimal"':'')+'></label>';};
+  box.innerHTML='<div class="ur-f"><div class="kw-sec" style="margin-top:0">'+(nowy?'NOWE URUCHOMIENIE':'EDYCJA URUCHOMIENIA')+'</div>'+
+    (zrodlo?'<div style="font-family:var(--mono);font-size:10px;color:var(--yellow);margin-bottom:6px">Wypełnione z uruchomienia z '+dPL(zrodlo.data)+' — popraw, co się zmieniło.</div>':'')+
+    (kopia?'<div style="font-family:var(--mono);font-size:10px;color:var(--yellow);margin-bottom:6px">Kopia ustawień — popraw, co się zmieniło.</div>':'')+
+    '<div class="kw-grid g2">'+f('u-produkt','PRODUKT',rec.produkt,'np. 801111')+f('u-data','DATA',rec.data,'','date')+'</div>'+
+    '<div class="kw-grid">'+f('u-maszyna','MASZYNA',rec.maszyna,'PEX / TF')+f('u-material','MATERIAŁ',rec.material,'HIPS')+f('u-grubosc','GRUBOŚĆ mm',rec.grubosc,'1.5','number')+'</div>'+
+    '<div class="kw-sec">TEMPERATURY PIECA °C</div><div class="kw-grid">'+f('u-temp1','SEKCJA 1',rec.temp1,'465','number')+f('u-temp2','SEKCJA 2',rec.temp2,'485','number')+f('u-temp3','SEKCJA 3',rec.temp3,'495','number')+'</div>'+
+    '<div class="kw-sec">CZASY CYKLU</div><div class="kw-grid">'+UR_T.map(function(t){return f('u-'+t[0],t[1],rec[t[0]],'00:00.00');}).join('')+'</div>'+
+    '<label class="kw-chk"><input type="checkbox" id="u-stempel"'+(rec.stempel?' checked':'')+'> stempel</label>'+
+    '<div class="kw-grid g2" id="u-st" style="'+(rec.stempel?'':'display:none')+'">'+f('u-stempel1','STEMPEL CZAS 1',rec.stempel1,'00:00.00')+f('u-stempel2','STEMPEL CZAS 2',rec.stempel2,'00:00.00')+'</div>'+
+    '<div class="kw-sec">KOMENTARZ</div><textarea id="u-kom" placeholder="uwagi, problemy, co zmieniłeś…">'+esc(rec.komentarz)+'</textarea>'+
+    '<div class="kw-sec">ZDJĘCIA</div><div class="ur-foto" id="u-foty"></div>'+
+    '<button class="kw-btn" id="u-aparat">📷 ZRÓB ZDJĘCIE</button><button class="kw-btn" id="u-galeria">🖼 Z GALERII</button>'+
+    '<input type="file" id="u-fa" accept="image/*" capture="environment" style="display:none"><input type="file" id="u-fg" accept="image/*" multiple style="display:none">'+
+    '<div style="margin-top:8px"><button class="kw-btn" id="u-zapisz" style="border-color:var(--green);color:var(--green)">ZAPISZ</button><button class="kw-btn" id="u-anuluj" style="border-color:var(--muted);color:var(--muted)">ANULUJ</button></div></div>';
+  var rysujFoty=function(){var fb=document.getElementById('u-foty');fb.innerHTML='';prFotos.forEach(function(p,i){var im=document.createElement('img');im.src=p;im.title='stuknij, aby usunąć';
+    im.onclick=function(){if(im.dataset.c!=='1'){im.dataset.c='1';im.style.outline='2px solid var(--red)';return;}prFotos.splice(i,1);rysujFoty();};fb.appendChild(im);});};
+  rysujFoty();
+  var dodaj=function(ev){var fs=[].slice.call(ev.target.files||[]);Promise.all(fs.map(kompresuj)).then(function(r){r.forEach(function(x){if(x)prFotos.push(x);});rysujFoty();});ev.target.value='';};
+  document.getElementById('u-fa').onchange=dodaj;document.getElementById('u-fg').onchange=dodaj;
+  document.getElementById('u-aparat').onclick=function(){document.getElementById('u-fa').click();};
+  document.getElementById('u-galeria').onclick=function(){document.getElementById('u-fg').click();};
+  document.getElementById('u-stempel').onchange=function(e){document.getElementById('u-st').style.display=e.target.checked?'':'none';};
+  document.getElementById('u-anuluj').onclick=function(){box.innerHTML='';};
+  document.getElementById('u-zapisz').onclick=function(){
+    var g=function(id){var x=document.getElementById(id);return x?x.value.trim():'';};
+    if(!g('u-produkt')){document.getElementById('u-produkt').focus();return;}
+    var st=document.getElementById('u-stempel').checked;
+    var out={id:prEdit||Date.now(),produkt:g('u-produkt'),data:g('u-data')||new Date().toISOString().slice(0,10),maszyna:g('u-maszyna'),
+      material:g('u-material'),grubosc:g('u-grubosc'),operator:rec.operator||'',temp1:g('u-temp1'),temp2:g('u-temp2'),temp3:g('u-temp3'),
+      stempel:st,stempel1:st?g('u-stempel1'):'',stempel2:st?g('u-stempel2'):'',komentarz:g('u-kom'),photos:prFotos.slice()};
+    UR_T.forEach(function(t){out[t[0]]=g('u-'+t[0]);});
+    dzZapisz(out,function(){box.innerHTML='';prOpen=katKey(out.produkt);document.getElementById('prSzukaj').value='';renderProdukty();});
+  };
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+// skok z formularza wpisu do ustawień produktu
+function prPokaz(k){prOpen=k;goTab(5);setTimeout(function(){var r=document.querySelector('#pr-lista .pr-body');if(r)r.parentNode.scrollIntoView({behavior:'smooth',block:'start'});},50);}
+function prNoweZWpisu(opis){goTab(5);prForm(null,opis);}
+
 // ── KATALOG PRODUKTÓW ──
 // klucz: najdłuższy numer w nazwie (min. 4 cyfry, z literami na końcu np. 7230435AA); bez numeru — sama nazwa bez znaków
 function prodKey(opis){
@@ -1145,12 +1317,16 @@ function katSugestie(i,box,card,typing){
     var info=document.createElement('div');info.className='kat-info';
     info.textContent='📦 '+k+' · '+stTxt(a.s)+' zł od '+dPL(a.d)+(e.hist.length>1?' · wcześniej '+e.hist.slice(0,-1).reverse().slice(0,2).map(function(h){return stTxt(h.s);}).join(', '):'');
     box.appendChild(info);
+    var urs=dzDla(k);
+    if(urs.length){var cu=document.createElement('button');cu.className='kat-chip ust';cu.textContent='⚙ ustawienia ('+dPL(urs[0].data)+')';cu.addEventListener('click',function(){prPokaz(k);});box.appendChild(cu);}
     if(String(fPoz[i].stawka)!==String(a.s)){
       var c=document.createElement('button');c.className='kat-chip';c.textContent='wstaw '+stTxt(a.s);
       c.addEventListener('click',function(){ustaw(a.s);});box.appendChild(c);
     }
     return;
   }
+  var urs0=dzDla(k);
+  if(urs0.length){var cu0=document.createElement('button');cu0.className='kat-chip ust';cu0.textContent='⚙ ustawienia ('+dPL(urs0[0].data)+')';cu0.addEventListener('click',function(){prPokaz(k);});box.appendChild(cu0);return;}
   // brak dokładnego trafienia — podpowiedzi po fragmencie numeru albo nazwy
   var q=op.toUpperCase().replace(/[^A-Z0-9ĄĆĘŁŃÓŚŹŻ]/g,'');if(q.length<3)return;
   var digits=(op.match(/\d{3,}/g)||[]).sort(function(a,b){return b.length-a.length;})[0];
@@ -1264,7 +1440,9 @@ function kopiaInfo(){
 }
 function kopiaDane(){
   var dzis=new Date().toISOString().slice(0,10);
-  return{dzis:dzis,name:'akord-kopia-'+dzis+'.json',json:JSON.stringify(Object.assign({},S,{ostatniaKopia:dzis}))};
+  var zf=document.getElementById('kopiaFoto'),foto=!zf||zf.checked;
+  var dz=DZ.map(function(r){return foto?r:Object.assign({},r,{photos:[]});});
+  return{dzis:dzis,name:'akord-kopia-'+dzis+'.json',json:JSON.stringify(Object.assign({},S,{ostatniaKopia:dzis,dziennik:dz}))};
 }
 function kopiaOk(d,gdzie){S.ostatniaKopia=d.dzis;persist();kopiaInfo();var el=document.getElementById('kopia-info');el.textContent+=' — '+gdzie;}
 function kopiaBlad(msg){var el=document.getElementById('kopia-info');el.textContent=msg;el.style.color='var(--red)';}
@@ -1294,9 +1472,13 @@ function wczytaj(file){
       if(!d||!d.miesiac||!d.settings)throw new Error('to nie jest kopia kalkulatora');
       var n=Object.keys(d.miesiac).reduce(function(a,m){return a+((d.miesiac[m].wpisy||[]).length);},0);
       var pel=Object.keys(d.miesiac).filter(function(m){return(d.miesiac[m].wpisy||[]).length;}).sort();
-      el.innerHTML='Kopia: '+pel.length+' mies. z wpisami'+(pel.length?' ('+monthLabel(pel[0])+' – '+monthLabel(pel[pel.length-1])+')':'')+', '+n+' wpisów. <button class="kw-btn" id="bImpOk" style="border-color:var(--red);color:var(--red)">ZASTĄP OBECNE DANE</button>';
+      el.innerHTML='Kopia: '+pel.length+' mies. z wpisami'+(d.dziennik?', '+d.dziennik.length+' uruchomień':'')+(pel.length?' ('+monthLabel(pel[0])+' – '+monthLabel(pel[pel.length-1])+')':'')+', '+n+' wpisów. <button class="kw-btn" id="bImpOk" style="border-color:var(--red);color:var(--red)">ZASTĄP OBECNE DANE</button>';
       document.getElementById('bImpOk').addEventListener('click',function(){
-        localStorage.setItem('akord4',JSON.stringify(d));location.reload();});
+        var dz=d.dziennik||[];delete d.dziennik;
+        localStorage.setItem('akord4',JSON.stringify(d));
+        // uruchomienia z kopii dopisujemy do bazy (te same id nadpisują się, zdjęć z obecnej bazy nie kasujemy, gdy kopia była bez zdjęć)
+        var i=0,dalej=function(){if(i>=dz.length){location.reload();return;}var r=dz[i++],o=DZ.find(function(x){return x.id===r.id;});
+          if(o&&(!r.photos||!r.photos.length))r.photos=o.photos||[];dzZapisz(r,dalej);};dalej();});
     }catch(e){el.textContent='Nie da się wczytać: '+e.message;el.style.color='var(--red)';}
   };
   rd.readAsText(file);
@@ -1663,7 +1845,9 @@ document.getElementById('bExport').addEventListener('click',eksportuj);
 document.getElementById('bPobierz').addEventListener('click',pobierzKopie);
 document.getElementById('bImport').addEventListener('click',function(){document.getElementById('fImport').click();});
 document.getElementById('fImport').addEventListener('change',function(e){if(e.target.files[0])wczytaj(e.target.files[0]);e.target.value='';});
-document.getElementById('katSzukaj').addEventListener('input',renderKatalog);
+document.getElementById('prSzukaj').addEventListener('input',function(){renderProdukty();});
+document.getElementById('prNowe').addEventListener('click',function(){prForm(null,'');});
+dzOtworz(function(){if(document.getElementById('t5').classList.contains('active'))renderProdukty();});
 renderDash();initForm();fillSett();
 if(napr)setTimeout(function(){alert('Poprawiono '+napr+' wpis(ów): przerwy/awarie były liczone po złej stawce.');},300);
 (function(){var el=document.getElementById('intro');if(!el)return;
