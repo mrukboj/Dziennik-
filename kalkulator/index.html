@@ -327,6 +327,17 @@ header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 1
 .ur-grid b{font-size:13px;font-weight:600;}
 .ur-f{border-radius:12px;}
 .empty{font-size:14px;}
+/* postęp do progów: jeden wąski wiersz na próg */
+.pgrid{display:block;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px 12px;margin-bottom:14px;}
+.prow{padding:9px 0 9px;border-bottom:1px solid var(--border);cursor:pointer;}
+.prow:last-child{border-bottom:none;}
+.prow-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}
+.prow-n{font-size:13px;font-weight:700;font-stretch:75%;color:var(--muted);letter-spacing:.02em;}
+.prow.active .prow-n{color:var(--text);}
+.prow.active .prow-n::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand);margin-right:6px;vertical-align:1px;}
+.prow-p{font-size:15px;font-weight:800;}
+.prow .ptrack{height:5px;}
+.prow-s{font-size:11px;color:var(--muted);margin-top:4px;}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 </style>
 </head>
@@ -355,8 +366,6 @@ header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 1
     </div>
     <div class="stitle">Cel aktywny</div>
     <div class="pselrow" id="pselrow"></div>
-    <div class="stitle">Postęp do progów</div>
-    <div class="pgrid" id="pgrid"></div>
     <div class="dban">
       <div class="dleft">POTRZEBNA DNIÓWKA<span id="dcel">cel: —</span></div>
       <div class="dright"><div class="damt" id="damt">— zł</div><div class="dsub" id="dsub">—</div></div>
@@ -368,6 +377,8 @@ header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 1
       <div class="sbox"><div class="slabel">Dni przepr.</div><div class="sval" id="svdni">0</div></div>
       <div class="sbox"><div class="slabel">Śr. dniówka</div><div class="sval" id="svsrd">— zł</div></div>
     </div>
+    <div class="stitle">Postęp do progów</div>
+    <div class="pgrid" id="pgrid"></div>
     <div class="stitle">Rozbicie zarobków</div>
     <div class="srow" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
       <div class="sbox"><div class="slabel">Akord + uruch.</div><div class="sval" id="sv-akord" style="color:var(--green)">0 zł</div></div>
@@ -753,11 +764,11 @@ function renderDash(){
   var grid=document.getElementById('pgrid');grid.innerHTML='';
   progi.forEach(function(p){
     var netK=net,pct=p.netto>0?Math.min(100,netK/p.netto*100):0,brak=Math.max(0,p.netto-netK);
-    var c=document.createElement('div');c.className='pcard'+(curProg()===p.id?' active':'');
-    c.innerHTML='<div class="plabel">'+p.name+'</div>'+
-      '<div class="pvalue" style="color:'+softCol(p.color)+'">'+fmt(p.netto)+' zł netto</div>'+
+    var c=document.createElement('div');c.className='prow'+(curProg()===p.id?' active':'');
+    c.innerHTML='<div class="prow-top"><span class="prow-n">'+p.name+'</span>'+
+      '<span class="prow-p" style="color:'+softCol(p.color)+'">'+pct.toFixed(0)+'%</span></div>'+
       '<div class="ptrack"><div class="pfill" style="width:'+pct.toFixed(1)+'%;background:'+softCol(p.color)+'"></div></div>'+
-      '<div class="psub">'+pct.toFixed(1)+'% | brakuje: '+fmt(brak)+' zł netto</div>';
+      '<div class="prow-s">'+(brak>0?'brakuje '+fmt(brak)+' zł netto':'osiągnięty')+' · cel '+fmt(p.netto)+' zł</div>';
     c.onclick=(function(id){return function(){setActiveProg(id);};})(p.id);
     grid.appendChild(c);
   });
