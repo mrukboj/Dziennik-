@@ -200,7 +200,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.12 e</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.13</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -313,9 +313,14 @@ function classify(v){
   const m = v.model || '';
   return MODELS.find(x => x.test(m, v));
 }
-function vInfo(code){
+function vInfo(code, line){
   const v = state.fleet[String(code)];
-  if(!v) return null;
+  if(!v){
+    // pojazd nadaje GPS, ale nie ma go w bazie pojazdów ZTM (np. nowy albo podwykonawcy)
+    if(code == null || String(code) === '0' || !Object.keys(state.fleet).length) return null;
+    const type = line != null && isTramLine(String(line)) ? 'Tramwaj' : 'Autobus';
+    return {v: {type, unknown: true}, c: MODELS[MODELS.length - 1], label: 'model nieznany'};
+  }
   const c = classify(v);
   return {v, c, label: c.key === 'other' ? (v.model || 'nieznany') : c.name};
 }
@@ -444,7 +449,7 @@ async function loadDeps(){
     for(const d of list.slice(0, 20)){
       const t = new Date(d.estimatedTime || d.theoreticalTime);
       const min = Math.round((t - now) / 60000);
-      const vi = d.vehicleCode != null ? vInfo(d.vehicleCode) : null;
+      const vi = d.vehicleCode != null ? vInfo(d.vehicleCode, d.routeShortName) : null;
       const isTram = vi ? vi.v.type === 'Tramwaj' : Number(d.routeShortName) < 20;
       const delay = d.delayInSeconds != null ? Math.round(d.delayInSeconds/60) : null;
       let veh;
@@ -713,7 +718,7 @@ async function openTrip(d, fromStop){
   state.tripReturn = state.tab || 'stop';
   tab('trip');
   const title = document.getElementById('tripTitle'), info = document.getElementById('tripInfo'), list = document.getElementById('tripList');
-  const vi = d.vehicleCode != null ? vInfo(d.vehicleCode) : null;
+  const vi = d.vehicleCode != null ? vInfo(d.vehicleCode, d.routeShortName) : null;
   title.textContent = d.routeShortName + ' → ' + (d.headsign || '');
   info.innerHTML = (vi ? `<span class="mdl" style="background:${vi.c.color}">${vi.label}</span>#${d.vehicleCode} · ` : '') + 'wczytuję rozkład kursu…';
   list.innerHTML = '';
@@ -834,9 +839,9 @@ function bindDepClicks(root){
 function depRow(d, now, stop){
   const t = new Date(d.estimatedTime || d.theoreticalTime);
   const min = Math.round((t - now) / 60000);
-  const vi = d.vehicleCode != null ? vInfo(d.vehicleCode) : null;
+  const vi = d.vehicleCode != null ? vInfo(d.vehicleCode, d.routeShortName) : null;
   const isTram = vi ? vi.v.type === 'Tramwaj' : Number(d.routeShortName) < 20;
-  const veh = vi ? `<span class="mdl" style="background:${vi.c.color}">${vi.label}</span>${vi.v.ac ? 'klima' : ''}`
+  const veh = vi ? `<span class="mdl" style="background:${vi.c.color}">${vi.label}</span>${vi.v.unknown ? '#' + d.vehicleCode : vi.v.ac ? 'klima' : ''}`
     : d.vehicleCode != null ? '#' + d.vehicleCode : 'wóz jeszcze nieznany';
   return `<div class="item clk" data-dep="${depRef(d, stop)}"><span class="ln ${isTram ? '' : 'bus'}">${esc(d.routeShortName)}</span>
     <div class="hd"><b>${esc(d.headsign || '')}</b><small>${veh}</small></div>
@@ -867,7 +872,7 @@ async function loadHome(){
       let html = `<div class="ch"><b>${esc(f.n)} ${esc(f.c)}</b><small>${esc(heads)}</small></div>`;
       html += list.length ? list.slice(0, 4).map(d => depRow(d, now, f)).join('') : '<div class="muted" style="padding:6px 10px">Brak odjazdów w najbliższym czasie.</div>';
       // najbliższy kurs wygodnym modelem, jeśli nie ma go w pierwszej czwórce
-      const idx = list.findIndex(d => { const vi = d.vehicleCode != null && vInfo(d.vehicleCode); return vi && state.comfy.includes(vi.c.key) });
+      const idx = list.findIndex(d => { const vi = d.vehicleCode != null && vInfo(d.vehicleCode, d.routeShortName); return vi && state.comfy.includes(vi.c.key) });
       if(idx >= 4){
         const d = list[idx], vi = vInfo(d.vehicleCode);
         const min = Math.round((new Date(d.estimatedTime || d.theoreticalTime) - now) / 60000);
@@ -975,6 +980,9 @@ async function loadGps(){
 const markers = new Map();   // numer taborowy -> {m, html, g, vi}
 function popupHtml(g, vi){
   const v = vi.v, delay = g.delay != null ? Math.round(g.delay/60) : null;
+  if(v.unknown) return `<b>${g.routeShortName || '?'} → ${g.headsign || 'zjazd / brak kursu'}</b><br>
+    #${g.vehicleCode} · brak tego pojazdu w bazie ZTM, więc model nieznany<br>
+    ${delayText(delay)}`;
   return `<b>${g.routeShortName || '?'} → ${g.headsign || 'zjazd / brak kursu'}</b><br>
     <span class="mdl" style="background:${vi.c.color}">${vi.label}</span> #${g.vehicleCode}<br>
     ${v.brand || ''} ${v.model || ''}, ${v.year || '?'}<br>
@@ -988,7 +996,7 @@ function drawGps(data){
   const seen = new Set();
   let n = 0;
   for(const g of data.vehicles || []){
-    const vi = vInfo(g.vehicleCode);
+    const vi = vInfo(g.vehicleCode, g.routeShortName);
     if(!vi) continue;
     if(vi.v.type === 'Tramwaj'){ if(!state.mapModels.includes(vi.c.key)) continue }
     else{
