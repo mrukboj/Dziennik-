@@ -36,6 +36,8 @@
   .hr b{min-width:24px}
   .hr span{display:flex;flex-wrap:wrap;gap:4px 10px}
   .hr .nx{background:#fca311;border-radius:4px;padding:0 3px}
+  .hr i[data-m]{cursor:pointer;border-radius:4px;padding:0 3px;margin:0 -3px}
+  .hr i[data-m]:active{background:#bde0fe}
   .clk{cursor:pointer}
   #infoCount{display:inline-block;margin-left:3px;font-size:12px;font-weight:700}
   #infoView{overflow:auto;padding:8px}
@@ -200,7 +202,7 @@
     </div>
   </section>
 </main>
-<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.13</footer>
+<footer>dane: ZTM w Gdańsku (CC BY) · KA · wersja 3.14</footer>
 
 <dialog id="dlg">
   <b>Ustawienia</b>
@@ -731,20 +733,33 @@ async function openTrip(d, fromStop){
     const run = cand.sort((a, b) => Math.abs((a.start % 1440) - startMin) - Math.abs((b.start % 1440) - startMin))[0];
     if(!run) throw new Error('nie znalazłem tego kursu w rozkładzie');
     const delay = d.status === 'REALTIME' && d.delayInSeconds != null ? Math.round(d.delayInSeconds / 60) : 0;
-    const nw = waw(); const nowMin = nw.date === date ? nw.min : (nw.date > date ? nw.min + 1440 : -1);
-    list.innerHTML = run.stops.filter(x => x.pass).map(x => {
-      const st = stopById(x.stop), est = x.t + delay;
-      const here = fromStop && x.stop === fromStop.id;
-      return `<div class="st ${est < nowMin ? 'past' : ''} ${here ? 'here' : ''}"><span class="dot"></span>
-        <span style="flex:1">${esc(st ? st.n + ' ' + st.c : 'przystanek ' + x.stop)}</span>
-        <span class="tt">${fmtMin(est)}${delay ? `<small>plan ${fmtMin(x.t)}</small>` : ''}</span></div>`;
-    }).join('');
+    list.innerHTML = tripRows(run, delay, date, fromStop && fromStop.id);
     info.innerHTML = (vi ? `<span class="mdl" style="background:${vi.c.color}">${vi.label}</span>#${d.vehicleCode} · ` : '')
       + (delay ? `godziny z uwzględnieniem opóźnienia ${delay > 0 ? '+' : ''}${delay} min` : 'godziny według rozkładu');
     const h = list.querySelector('.here'); if(h) h.scrollIntoView({block: 'center'});
   }catch(e){
     info.innerHTML = '<span class="err" style="display:block">Nie udało się wczytać kursu (' + esc(e.message) + ').</span>';
   }
+}
+function tripRows(run, delay, date, hereId){
+  const nw = waw(); const nowMin = nw.date === date ? nw.min : (nw.date > date ? nw.min + 1440 : -1);
+  return run.stops.filter(x => x.pass).map(x => {
+    const st = stopById(x.stop), est = x.t + delay;
+    const here = hereId != null && x.stop === hereId;
+    return `<div class="st ${est < nowMin ? 'past' : ''} ${here ? 'here' : ''}"><span class="dot"></span>
+      <span style="flex:1">${esc(st ? st.n + ' ' + st.c : 'przystanek ' + x.stop)}</span>
+      <span class="tt">${fmtMin(est)}${delay ? `<small>plan ${fmtMin(x.t)}</small>` : ''}</span></div>`;
+  }).join('');
+}
+// kurs wybrany z zakładki Rozkład: godziny planowe z rozkładu
+function openRun(run, date, hereId, label, isTomorrow){
+  state.tripReturn = state.tab || 'tt';
+  tab('trip');
+  document.getElementById('tripTitle').textContent = label;
+  document.getElementById('tripInfo').innerHTML = 'godziny według rozkładu' + (isTomorrow ? ' · jutro' : '');
+  const list = document.getElementById('tripList');
+  list.innerHTML = tripRows(run, 0, date, hereId);
+  const h = list.querySelector('.here'); if(h) h.scrollIntoView({block: 'center'});
 }
 document.getElementById('tripBack').onclick = () => tab(state.tripReturn);
 
@@ -810,15 +825,20 @@ async function renderTt(){
   head.append(back('przystanki', () => { t.stop = null; renderTt() }));
   const st = stopById(t.stop);
   head.insertAdjacentHTML('beforeend', `<b style="flex:1">${esc(t.route.n)} · ${esc(st ? st.n + ' ' + st.c : '')}</b>` + dayChips); bindDays();
-  const times = rs.map(r => r.stops.find(x => x.stop === t.stop && x.pass)).filter(Boolean).map(x => x.t).sort((a, b) => a - b);
-  const uniq = [...new Set(times)];
+  const runAt = new Map();      // minuta odjazdu -> kurs
+  for(const r of rs){ const x = r.stops.find(x => x.stop === t.stop && x.pass); if(x && !runAt.has(x.t)) runAt.set(x.t, r) }
+  const uniq = [...runAt.keys()].sort((a, b) => a - b);
   const nowMin = t.tomorrow ? -1 : waw().min;
   const next = uniq.find(m => m >= nowMin);
   const byH = new Map();
   for(const m of uniq){ const h = Math.floor(m / 60) % 24; if(!byH.has(h)) byH.set(h, []); byH.get(h).push(m) }
   body.innerHTML = uniq.length ? `<div class="sect">Odjazdy w kierunku ${esc(t.dir)} · ${t.tomorrow ? 'jutro' : 'dziś'}</div><div class="hours">` +
-    [...byH.entries()].map(([h, ms]) => `<div class="hr"><b>${String(h).padStart(2, '0')}</b><span>${ms.map(m => `<i class="${m === next ? 'nx' : ''}" style="font-style:normal">${String(m % 60).padStart(2, '0')}</i>`).join('')}</span></div>`).join('') + '</div>'
+    [...byH.entries()].map(([h, ms]) => `<div class="hr"><b>${String(h).padStart(2, '0')}</b><span>${ms.map(m => `<i data-m="${m}" class="${m === next ? 'nx' : ''}" style="font-style:normal">${String(m % 60).padStart(2, '0')}</i>`).join('')}</span></div>`).join('') + '</div>'
     : '<div class="muted">Brak odjazdów z tego przystanku w tym dniu.</div>';
+  body.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
+    const r = runAt.get(+el.dataset.m); if(r) openRun(r, date, t.stop, t.route.n + ' → ' + t.dir + ' · ' + fmtMin(+el.dataset.m), t.tomorrow);
+  });
+  if(uniq.length) body.insertAdjacentHTML('beforeend', '<div class="muted" style="padding:6px 2px">Stuknij godzinę, żeby zobaczyć cały kurs.</div>');
   const nx = body.querySelector('.nx'); if(nx) nx.scrollIntoView({block: 'center'});
 }
 
