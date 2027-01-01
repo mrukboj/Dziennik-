@@ -510,7 +510,7 @@ header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 1
       <div class="sgrid">
         <div class="fg"><label>Godzinowa</label><input type="number" id="stG" step="0.01"></div>
         <div class="fg"><label>Urlopowa</label><input type="number" id="stURL" step="0.01"></div>
-        <div class="fg"><label>Nocna (gdy brak płacy min.)</label><input type="number" id="stN" step="0.01"></div>
+        <input type="hidden" id="stN"><!-- zapasowa stawka nocna, ukryta: liczona z płacy minimalnej -->
         <div class="fg"><label>Sobotni</label><input type="number" id="stS" step="1"></div>
         <div class="fg"><label>Maszyna PEX (zł/h)</label><input type="number" id="stPEX" step="0.01"></div>
         <div class="fg"><label>Tool Factory (zł/h)</label><input type="number" id="stTF" step="0.01"></div>
